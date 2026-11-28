@@ -831,6 +831,16 @@ describe('operator safety gates', () => {
       .toThrow('unknown public fields');
   });
 
+  it.each([100, 1000])('accepts block-feed page limit %i', (blockFeedPageLimit) => {
+    const config = { ...tairaRuntimeConfig, blockFeedPageLimit };
+    expect(validateTairaRuntimeConfig(config)).toEqual(config);
+  });
+
+  it.each([undefined, null, 0, 500, 1001, '1000', 1000.5])('rejects block-feed page limit %s', (blockFeedPageLimit) => {
+    expect(() => validateTairaRuntimeConfig({ ...tairaRuntimeConfig, blockFeedPageLimit }))
+      .toThrow('blockFeedPageLimit must be 100 or 1000 when present');
+  });
+
   it('requires authenticated network metadata to complete the tracked Taira example', () => {
     const example = JSON.parse(readFileSync(path.resolve('ops/taira/config.json.example'), 'utf8'));
     expect(() => validateTairaRuntimeConfig(example)).toThrow('exact canonical checked 32-byte Iroha NetworkId');

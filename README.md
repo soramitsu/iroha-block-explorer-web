@@ -124,11 +124,12 @@ network is selected.
 
 On `taira-explorer.sora.org` and `explorer-bpng.soramitsu.io`, configuration contains exactly
 `toriiBaseUrl: "https://taira.sora.org"`, `toriiForceBaseUrl: true`, the authenticated deployment's canonical checked
-`networkId`, and `networkPrefix: 369`. These production hosts reject proxy endpoints, absent or different prefixes,
-and extra settings. Unpinned development hosts must explicitly configure their selected network's integer prefix from 0 through
+`networkId`, and `networkPrefix: 369`, optionally with `blockFeedPageLimit` (see below). These production hosts reject
+proxy endpoints, absent or different prefixes, and other extra settings. Unpinned development hosts must explicitly configure their selected network's integer prefix from 0 through
 65535; all instruction decoding receives that same value without inferring it from addresses or payloads.
 
-On `bokolo-explorer.soramitsu.io`, the only accepted four-field configuration binds
+On `bokolo-explorer.soramitsu.io`, the only accepted four-field configuration (plus the optional
+`blockFeedPageLimit`) binds
 `toriiBaseUrl: "https://bokolo.soramitsu.io"` and `toriiForceBaseUrl: true`.
 `networkId` must be the canonical checked identity and `networkPrefix` must be the
 integer prefix from authenticated CBSI deployment metadata; neither value is copied
@@ -154,6 +155,17 @@ Supported keys:
   separate from Torii; the Explorer does not infer or default it from `toriiBaseUrl`. Production URLs must use HTTPS
   (the upstream SDK permits HTTP only for loopback development). Studio compilation remains disabled when this key is
   absent. A build can instead provide the same explicit value through `VITE_KOTODAMA_COMPILER_URL`.
+- `blockFeedPageLimit` (`100` or `1000`, default `100`): rows per page of the Network and Activity dashboards' block
+  history. Set `1000` only when every node behind the configured Torii origin serves the 1,000-row block feed (Torii
+  builds before it refuse such a page with `invalid_limit`, `1..=100`); the dashboards then read a 1,000-block window in
+  one request. `1000` requires `toriiForceBaseUrl: true`, so no stored, failover or route-scoped node receives it. Head
+  refreshes after each new block, the Blocks list, the home page's latest blocks and every other feed stay at 100 rows.
+  The Taira, BPNG and CBSI profiles, and `ops/taira`'s release check, accept the key, so it can be added to a
+  deployment's config once its Torii serves that feed. The public Taira and BPNG configs are rendered outside this
+  repository by png2-deploy's `poc web-config` (`scripts/sogeri-poc/web/render-config.mjs`), which writes exactly the
+  four-field profile without this key, so those sites keep 100-row pages; `poc web` publishes the `config.json` it is
+  given after checking only that it is a JSON object. Enabling `1000` there takes a renderer change in png2-deploy (or
+  a reviewed config passed with `--config`) after every Taira validator's Torii serves the 1,000-row block feed.
 - `sorafsPublicBaseUrl` (string): optional public gateway origin used to build `/sorafs/cid/<cid>/...` links on
   `/sorafs/registry`. When omitted, the explorer falls back to the active Torii base URL and then
   `window.location.origin`.

@@ -1,8 +1,15 @@
 import { z } from 'zod';
+import { BLOCK_FEED_PAGE_LIMIT, EXPLORER_PAGE_LIMIT } from '@/shared/api/consts';
 import { NetworkPrefixSchema, requireNetworkPrefix } from '@/shared/lib/network-prefix';
 import { isCanonicalIrohaHashLiteral32 } from '@/shared/lib/iroha-hash';
 
 const CheckedNetworkIdSchema = z.string().refine(isCanonicalIrohaHashLiteral32);
+
+// Block-feed page sizes of the two Torii contracts: 100 rows, and 1,000 rows where
+// Torii serves the 1,000-row block feed. The setting describes the configured Torii,
+// so 1,000 also requires `toriiForceBaseUrl`: a stored, failover or route-scoped node
+// could otherwise receive a page size its Torii refuses.
+const BlockFeedPageLimitSchema = z.union([z.literal(EXPLORER_PAGE_LIMIT), z.literal(BLOCK_FEED_PAGE_LIMIT)]);
 
 const RuntimeConfigSchema = z
   .object({
@@ -21,8 +28,10 @@ const RuntimeConfigSchema = z
     toriiRequestTimeoutMs: z.number().int().min(1).optional(),
     toriiRequestRetryCount: z.number().int().min(0).optional(),
     toriiRequestRetryBaseDelayMs: z.number().int().min(0).optional(),
+    blockFeedPageLimit: BlockFeedPageLimitSchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine((config) => config.blockFeedPageLimit !== BLOCK_FEED_PAGE_LIMIT || config.toriiForceBaseUrl === true);
 
 // Both public explorers bind to the same authoritative Taira API. Keeping the
 // deployment profile exact also rules out stored-node and failover overrides.
@@ -32,6 +41,7 @@ const TairaRuntimeConfigSchema = z
     toriiForceBaseUrl: z.literal(true),
     networkId: CheckedNetworkIdSchema,
     networkPrefix: z.literal(369),
+    blockFeedPageLimit: BlockFeedPageLimitSchema.optional(),
   })
   .strict();
 
@@ -45,10 +55,12 @@ const CbsiRuntimeConfigSchema = z
     toriiForceBaseUrl: z.literal(true),
     networkId: CheckedNetworkIdSchema,
     networkPrefix: NetworkPrefixSchema,
+    blockFeedPageLimit: BlockFeedPageLimitSchema.optional(),
   })
   .strict();
 
 export type RuntimeConfig = z.infer<typeof RuntimeConfigSchema>;
+export type BlockFeedPageLimit = z.infer<typeof BlockFeedPageLimitSchema>;
 
 const CONFIGURATION_ERROR_MESSAGE = 'Explorer runtime configuration is unavailable or invalid.';
 let runtimeConfig: Partial<RuntimeConfig> = {};

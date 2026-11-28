@@ -129,6 +129,45 @@ describe('runtime config', () => {
     expect(module.getRuntimeConfig()).toEqual({});
   });
 
+  it('refuses the 1,000-row block feed setting for an unforced Torii, which stored or failover nodes could replace', async () => {
+    const config = { toriiBaseUrl: 'https://torii.example', networkPrefix: 369, blockFeedPageLimit: 1000 };
+    for (const toriiForceBaseUrl of [undefined, false]) {
+      vi.resetModules();
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...config, toriiForceBaseUrl }) });
+      vi.stubGlobal('fetch', fetchMock);
+      const module = await import('./runtime-config');
+
+      await expect(module.loadRuntimeConfig()).rejects.toThrow(configurationError);
+      expect(module.getRuntimeConfig()).toEqual({});
+    }
+  });
+
+  it('keeps an explicit 100-row block feed setting valid without a forced Torii', async () => {
+    const config = { toriiBaseUrl: 'https://torii.example', networkPrefix: 369, blockFeedPageLimit: 100 };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => config }));
+    const module = await import('./runtime-config');
+
+    await expect(module.loadRuntimeConfig()).resolves.toEqual(config);
+  });
+
+  it.each([100, 1000])('accepts block-feed page limit %i outside a pinned host', async (blockFeedPageLimit) => {
+    const config = { ...genericConfig, blockFeedPageLimit };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => config }));
+    const module = await import('./runtime-config');
+
+    await expect(module.loadRuntimeConfig()).resolves.toEqual(config);
+    expect(module.getRuntimeConfig().blockFeedPageLimit).toBe(blockFeedPageLimit);
+  });
+
+  it.each([0, 99, 500, 1001, 1000.5, '1000', null])('rejects block-feed page limit %s', async (blockFeedPageLimit) => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ...genericConfig, blockFeedPageLimit }) });
+    vi.stubGlobal('fetch', fetchMock);
+    const module = await import('./runtime-config');
+
+    await expect(module.loadRuntimeConfig()).rejects.toThrow(configurationError);
+    expect(module.getRuntimeConfig()).toEqual({});
+  });
+
   it('rejects retired raw lowercase NetworkId outside a pinned Taira host', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,
@@ -275,6 +314,8 @@ describe('runtime config', () => {
       ['failover disabled setting', { ...tairaConfig, toriiFailoverEnabled: false }],
       ['failover nodes', { ...tairaConfig, toriiFailoverNodes: [] }],
       ['optional settings', { ...tairaConfig, toriiRequestTimeoutMs: 5000 }],
+      ['unsupported block-feed page limit', { ...tairaConfig, blockFeedPageLimit: 500 }],
+      ['string block-feed page limit', { ...tairaConfig, blockFeedPageLimit: '1000' }],
     ])('rejects %s', async (_label, config) => {
       const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => config });
       vi.stubGlobal('fetch', fetchMock);
@@ -283,6 +324,14 @@ describe('runtime config', () => {
       await expect(module.loadRuntimeConfig()).rejects.toThrow(configurationError);
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(module.getRuntimeConfig()).toEqual({});
+    });
+
+    it.each([100, 1000])('accepts block-feed page limit %i for the forced Taira Torii', async (blockFeedPageLimit) => {
+      const config = { ...tairaConfig, blockFeedPageLimit };
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => config }));
+      const module = await import('./runtime-config');
+
+      await expect(module.loadRuntimeConfig()).resolves.toEqual(config);
     });
 
     it('loads the exact complete direct Taira profile', async () => {
@@ -307,6 +356,14 @@ describe('runtime config', () => {
       expect(module.getRuntimeNetworkPrefix()).toBe(42);
     });
 
+    it.each([100, 1000])('accepts block-feed page limit %i for the forced CBSI Torii', async (blockFeedPageLimit) => {
+      const config = { ...cbsiConfig, blockFeedPageLimit };
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => config }));
+      const module = await import('./runtime-config');
+
+      await expect(module.loadRuntimeConfig()).resolves.toEqual(config);
+    });
+
     it.each([
       ['missing config', null],
       ['missing endpoint', { toriiForceBaseUrl: true, networkId: checkedNetworkId, networkPrefix: 42 }],
@@ -322,6 +379,7 @@ describe('runtime config', () => {
       ['string prefix', { ...cbsiConfig, networkPrefix: '42' }],
       ['extra failover setting', { ...cbsiConfig, toriiFailoverEnabled: true }],
       ['extra dataspace setting', { ...cbsiConfig, dataspaceId: 'cbsi' }],
+      ['unsupported block-feed page limit', { ...cbsiConfig, blockFeedPageLimit: 250 }],
     ])('rejects %s', async (_label, config) => {
       const fetchMock = vi.fn().mockResolvedValue(
         config === null ? { ok: false, status: 404 } : { ok: true, json: async () => config }

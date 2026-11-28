@@ -1,0 +1,273 @@
+# 1,000-row block pages and block summaries across appends — 2026-11-26
+
+This record continues EX-359 and the Iroha S12 block-feed work (EX-363). It
+finishes the upstream change that keeps Torii's block summaries reusable while
+the chain commits, bounds the memory of a full 1,000-row block page, serves the
+dashboards' real projected query at that size, and moves the Network and Activity
+dashboards to 1,000-row block pages. Evidence is in `output/summary-appends-20261126/`.
+The home page and the dashboards' design are unchanged; the Network dashboard
+already shows block intervals as a histogram ("Time between blocks"), with the
+two dials reserved for commit latency and queue depth.
+
+## Starting point and inventory
+
+- Explorer: master `51c8c3e` (EX-361 and EX-362 merged as PRs #113–#116).
+- `../iroha-explorer-chain-stats` (branch `explorer/chain-stats-endpoint`, base
+  `2864406860`, 18 uncommitted paths) holds the 2026-10-25 block-feed candidate.
+  Codex compared every hunk with `../iroha-explorer-summary-appends` base
+  `ac3aced67b` (857 commits later): 7 files are present verbatim and the other 11
+  landed in `004047600b` ("update torii", 2026-10-26) with later edits, so 23
+  hunks are LANDED, the `roadmap.md` S12 hunk is SUPERSEDED, and none is missing.
+  Nothing was transplanted and that worktree was left untouched.
+- `../iroha-explorer-summary-appends` (branch `explorer/summary-across-appends`,
+  base `ac3aced67b`, 8 uncommitted paths) held the proposed 1,000-row blocks page:
+  the three OpenAPI mirrors, `explorer.rs`, `explorer_query.rs`, `openapi/tests.rs`,
+  `routing.rs` and `specs/torii/collection_queries.md`. It had never been compiled.
+- Both original patches, their base revisions and per-file hashes are kept in
+  `original/` (`chain-stats.patch` SHA-256 `d2d219c1…`, `summary-appends.patch`
+  `09e03422…`). The two patches overlap in four paths (the `execute` and walk
+  bodies, a cursor-size constant and two spec paragraphs) without conflict.
+
+## Upstream changes (Iroha, uncommitted in `../iroha-explorer-summary-appends`)
+
+### Block summaries survive appends (Kura)
+
+The summary cache already keyed rows by height, block hash, reader visibility
+and a canonical source token, but the token hashed every journal's length and
+times, so each commit invalidated every cached summary. `BlockStore` now owns a
+summary-source identity: a per-store nonce, an epoch and the digest of the
+journals' metadata image (object identity, link count, length, modification and
+change times of the data, index, hash and marker journals; directory identity).
+
+- Every native frame read compares the current image with the recorded one under
+  the block-store lock and advances the epoch on any difference.
+- The production persist path removes the recorded image before writing and
+  re-arms it only when the pre-write image still matched, the write is a pure tail
+  append (no pending marker, marker count and exact index/hash lengths at the
+  start height), and the journals grew by exactly the appended block (same
+  objects, one index entry and hash, the frame written at the old data EOF).
+- Every other journal writer (marker publication outside that path, truncation,
+  prune, DA-rewrite rollback, eviction promotion, handle reset, test writers)
+  clears the image first, so the next observation starts a new epoch however
+  coarse the filesystem timestamps are.
+- The token (`iroha-canonical-summary-source-v2`) hashes the nonce, epoch,
+  height, hash, slot start and length and the three journals' object identities.
+  A reopened store gets a new nonce. Poison, recovery and evicted bodies keep their
+  existing error/`None` results.
+- Residual, documented in the spec: metadata cannot reveal a same-length foreign
+  overwrite inside one append's critical section or within one timestamp tick.
+  Such a change leaves previously authenticated summaries in place; summaries are
+  only ever built from authenticated bodies.
+
+### Bounded 1,000-row pages and the dashboard's query shape (Torii)
+
+- The blocks feed alone accepts 1,000 rows (GET and POST); every other feed stays
+  at 100. Its walk cap is 1,000 blocks. `InvalidLimit` now names the collection's
+  own ceiling ("limit must be between 1 and 1000").
+- Projection (`select`) was charged one whole B-tree leaf per selected field per
+  row, so the dashboards' five-field projection of 1,000 rows needed about
+  2.6 MB of scratch, beyond the 2 MiB-unit owner, and selecting all seven fields
+  exceeded even the default 48 MB owner. Each projected row is now charged once
+  for its container shape (one map per level of the selected-path trie, computed
+  without allocating) plus the selected values' heap. Selections where one path
+  is another's container keep the per-path charge. Inserting a nested path no
+  longer allocates a second copy of an existing key.
+- MCP block-tool descriptions say "maximum 1,000"; their pins, the OpenAPI
+  Python contract test and the six affected recovery-boundary digests were updated.
+  The OpenAPI release manifest already recorded different bytes at the base
+  (4,529,438 recorded, 4,531,373 at `ac3aced67b`) and is not regenerated here.
+- Rate-limit cost stays proportional to the requested rows (10 units for a
+  1,000-row request at default costs). A routed read that moves to a larger owner
+  is charged again; that predates this change and the default rate is 1,000,000/s.
+
+## Explorer changes (branch `feat/ex-363-block-pages-1000`)
+
+- The Torii deployed on Taira serves 100 rows per page on every feed and refuses
+  a 1,000-row block page with HTTP 400 `invalid_limit` (`expected: 1..=100`;
+  `sdk-taira-limit1000.err`). The first version of this branch requested 1,000
+  rows unconditionally and would have broken the public dashboards, so 1,000-row
+  pages are now enabled per deployment.
+- Runtime config key `blockFeedPageLimit` (`100` or `1000`, default `100`), accepted
+  by the generic, Taira/BPNG and CBSI profiles and by `ops/taira`'s release check.
+  `1000` requires `toriiForceBaseUrl: true`: otherwise a stored, failover or
+  route-scoped node, which may run an older Torii, could receive it. There is no
+  retry at 100 after a refusal; a wrong setting fails visibly.
+- `getBlockFeedPageLimit()` (`src/shared/api/block-feed-page-limit.ts`) reads it.
+  Only `fetchBlockSamples` (the dashboards' projected block summaries) and the
+  history pages of `useBlockSampleWindow` use it. `fetchBlocks` (Blocks list, home
+  page, tracing), every other feed and the head refreshes after each announced
+  block stay at 100 rows (`EXPLORER_PAGE_LIMIT`, `BLOCK_HEAD_REFRESH_PAGE_LIMIT`).
+- With the key absent or `100`, the requests equal master's.
+- Public deployments stay at 100 rows. On 2026-11-28 both `taira-explorer.sora.org` and
+  `explorer-bpng.soramitsu.io` served a `config.json` with exactly `networkId`, `networkPrefix`,
+  `toriiBaseUrl` and `toriiForceBaseUrl`, and `https://taira.sora.org` still refused
+  `GET /v1/explorer/blocks?limit=1000` with HTTP 400 `invalid_limit` (`expected: 1..=100`).
+  Those configs are rendered outside this repository by png2-deploy's `poc web-config`
+  (`scripts/sogeri-poc/web/render-config.mjs`, read at png2-deploy `ff316ac`). Its `explorer-bpng`
+  output is the fixed four-field object, so it can never emit `blockFeedPageLimit`, and
+  `poc web` only checks that the `config.json` it publishes is a JSON object. Enabling 1,000-row
+  pages on those sites therefore needs a renderer change in png2-deploy (or a reviewed config passed
+  with `--config`) once every Taira validator serves the 1,000-row block feed; the README and
+  `ops/taira/README.md` say so.
+
+## Round 4 verification (2026-11-28)
+
+The host restarted on 2026-11-27 at about 21:09 local time (-11:00). That stopped the round-2
+native builds part-way (`logs/r2-build-*.log` end mid-compile) and erased the 1,001-block fixture,
+which lived under `/private/tmp`. Round 4 redid both. Host load averages were 300–1,000 for the
+whole round, and other jobs briefly took free disk below 8 GiB.
+
+### Explorer suites on the post-review working files
+
+Run one file per Vitest process (`vitest-files.sh`, retrying runs that never start a worker; the
+retries are worker-start timeouts, never failures):
+
+| File | Result |
+| --- | --- |
+| `useBlockSampleWindow.test.ts` | 46 passed |
+| `ops/taira/release-tool.test.ts` | 152 passed, 1 skipped (the opt-in GPG integration test) |
+| `dashboards.test.ts` | 9 passed (worker started on attempt 118) |
+| `dashboard-api.test.ts` | 16 passed |
+| `block-feed-page-limit.test.ts` | 3 passed |
+| `runtime-config.test.ts` | 127 passed |
+
+353 passed, 1 skipped (`logs/r4*-vitest-*.log`). ESLint on the 11 changed source and test files
+reports no errors; its 56 warnings are all on lines this branch does not touch (`logs/r4-eslint.log`).
+
+### Native review and one fix
+
+A read-only review of `974a1f011d` against the four properties found no defect in per-reader
+access, summary reuse after appends or journal replacement:
+
+- Per-reader access: cached summaries are keyed by height and the reader's visibility digest
+  (`can_read_all`, visible and fixed-scope dataspaces, exact-account scope); the per-row check uses
+  only fields that digest fixes, and cursors still bind the visibility digest and filter.
+- Summary reuse after appends: `persist_block_at_height_while_locked` holds one block-store guard
+  from taking the recorded image through the append, the marker write in `flush_pending_fsync`, DA
+  cleanup and the re-arm; no routine per-commit writer outside it clears the image.
+- Journal replacement: every other journal writer (marker publication, hash alignment, marker
+  initialisation, handle reset — the path eviction promotion and DA restore take — truncation, the
+  `write_*` helpers, batch append and prune) clears the image, and every opened store takes a new
+  nonce.
+- Memory accounting: correct except for one gap. A `select` naming the same path twice made the
+  shape charge count its key once, while projecting the repeat allocates the last key again before
+  the map drops it, so a repeated scalar selection was briefly under-charged by that key's length.
+  `2abb28c920` ("Charge repeated projection paths per path") sends repeated paths to the per-path
+  charge, as overlapping paths already were; distinct selections, including the dashboards'
+  five-field projection, keep the shape charge. Its unit test is in `collections/memory.rs`.
+
+The native candidate is therefore `2abb28c920` (`974a1f011d` plus that fix), on upstream
+`origin/optimizations` `f7a213db1c`. Both round-4 builds reached `iroha_torii` hours after the fix
+was committed.
+
+#### Native build and tests
+
+`cargo test -p iroha_core -p iroha_torii --lib --no-default-features --features iroha_torii/default
+--no-run` finished in 329 minutes (`logs/r4-build-tests.log`); rerun at `2abb28c920` it compiled
+nothing (`r4-build-tests-recheck.log`). Each test binary ran from its crate root with the same
+filters as rounds 1–2 (`run-native-tests.sh`):
+
+- `iroha_torii`: 362 passed, 0 failed (`r4-test-torii.log`, 1,234 s). These include
+  `dashboard_block_pages_cross_the_1001_block_boundary_cold_warm_and_after_appends`,
+  `a_maximum_block_page_outgrows_the_smallest_owner_and_fits_the_next`, both
+  `only_the_block_feed_*` limit tests, the projection charge tests (with the new repeated-path
+  cases), `explorer_feeds_share_list_query_and_page_contract` and
+  `checked_openapi_assets_match_package_authority`.
+- `iroha_core`: 499 passed, 6 failed, 2 ignored (`r4-test-core.log`). All 11
+  `canonical_summary_*` Kura tests and `summary_source_rearms_only_for_exactly_one_appended_block`
+  pass. The six failures are upstream's and read no file this change edits:
+  `world_delta_ignores_noop_touch_history_and_aborted_changes` (351 World overlay fields, expected
+  350), `anonymous_ballot_tags_hash_records_the_anonymous_tables_keep`,
+  `protocol_carriers_classify_every_hash_bearing_field` (`NetworkMessage` has 12 variants, expected
+  11; it failed the same way on `ac3aced67b`), and three source scans that stop at three
+  unclassified N14 domains in `iroha_data_model/src/governance/anonymous_ballot/runtime_enactment.rs`.
+  `origin/optimizations` has not changed those inventories since `f7a213db1c`.
+- State inventory: the candidate's two summary-source domains are classified (none unclassified,
+  none stale). The ignored `regenerate_state_table_inventory` stops at the same three upstream
+  domains, so `specs/state_table_inventory.json` cannot be fully rechecked until upstream
+  classifies them (`r4-test-regenerate-inventory.log`; nothing was rewritten).
+- Panic-recovery boundaries: `scripts/check_panic_recovery_boundaries.py` found stale digests for
+  three files this change edits: `routing.rs` and the Torii OpenAPI asset (already stale at
+  `f7a213db1c`) and `collections/memory.rs` (after the fix). `ac3b284122` records their current
+  digests with unchanged boundary kinds. The guard still fails on upstream drift only: two new
+  Torii spawn sites (`iroha_torii/src/da/upload.rs`, `irohad/src/network_relay.rs`) and other
+  files' digests (`r4-panic-recovery-boundaries-after.log`).
+- Not run: `scripts/tests/check_openapi_fail_closed_test.py` and
+  `torii_mcp_manual_descriptor_asset_test.py`, because no local Python environment has `pytest`
+  and `jsonschema`, and installing them would download from PyPI. The review compared the two
+  OpenAPI copies (identical; 1,000 appears only on the blocks feed) and the MCP descriptions
+  ("maximum 1,000") by hand.
+
+The localnet build (`r4-build-localnet.log`) compiled everything, then failed to link `iroha3d`,
+`iroha` and `kagami` with undefined `_anon.*.llvm.*` symbols referenced only from `kaigi_zk` and
+`sorafs_manifest` objects: reused incremental objects from the old base. After `cargo clean -p
+kaigi_zk -p sorafs_manifest --profile local-release` in that slot only, the rebuild is
+`r4b-build-localnet.log`. It linked all three binaries in 6 min 44 s at `ac3b284122` (code identical
+to `2abb28c920`); they are snapshotted with SHA-256s in `localnet-r4/bin-candidate/`.
+
+### The 1,001-block fixture, rebuilt
+
+`localnet-r4/` holds the new fixture: four peers from `scripts/deploy_localnet.sh --no-build
+--telemetry-profile extended` (unchanged since `ac3aced67b`), Torii on `127.0.0.1:29080`, chain
+discriminant 753, genesis `hash:04098C3D…A965#DB5D`. It was grown, like the lost one, with the
+pre-reconcile `build-02` localnet binaries, snapshotted to `localnet-r4/bin-build02/` before the
+round-4 build could relink them (same `wire_schema_hash` `6dd75f60…` as the lost fixture; SHA-256s
+in `bin-build02.sha256`). `grow-fast.sh` kept one unwaited ping queued to height 989, then landed
+on 1,001 with waited pings. All four peers then reported tip 1,001,
+`hash:362AC8EF…E281#2334` (`fixture.json`). The 78 upstream commits between the two bases touch no
+Kura or genesis code and, under `iroha_core/src/block`, only a test file; their new World table is
+unreachable from `SignedBlock`.
+
+### Restart on the candidate (`localnet-r4/restart-on-candidate.log`)
+
+Every peer was stopped and started again on `bin-candidate/iroha3d`, with the same configs and
+storage. Only `/status` was read, so no block-feed reader touched Torii before the SDK check.
+
+| Peer | Old pid (build-02) | Exited after SIGTERM | New pid (candidate) | Height 1,001 again after start |
+| --- | --- | --- | --- | --- |
+| 0 (Torii 29080) | 97773 | 5.1 s | 54331 | 433.0 s |
+| 1 | 97787 | 5.2 s | 54333 | 434.5 s |
+| 2 | 97796 | 5.4 s | 54335 | 435.7 s |
+| 3 | 97816 | 5.5 s | 54337 | 436.9 s |
+
+Each old process was gone (`ps -p` failed) and every Torii port refused connections before the
+start. The new processes run `localnet-r4/bin-candidate/iroha3d` and rebuilt height 1,001 from
+their own Kura storage (load average ~800).
+
+### The maintained SDK on the restarted fixture
+
+`native-r2/sdk-fixture-verify.mjs` reads the whole feed newest-first through the Explorer's installed
+`@iroha/iroha-js` 0.0.3 (`vendor/iroha-iroha-js-0.0.3-6e8204f07209.tgz`), using the dashboards'
+projection and `limit: 1000`, and checks every height from the tip to 1 exactly once.
+
+- **Cold** (first block-feed read after the restart, `sdk-cold-1001.json`): 1,001 contiguous projected
+  rows, tip 1,001 `hash:362AC8EF…#2334`, genesis `hash:04098C3D…#DB5D`, in 11 requests and 24.7 s.
+  Torii ended each cold page early, at 97–99 rows (the last page held 22), once the page's
+  source-read budget was spent; each continuation resumed at the first unread height. This is the
+  designed bound: the native `dashboard_block_pages_cross_the_1001_block_boundary_…` test asserts
+  only coverage for a cold feed. The script's exact `[1000, 1]` layout check therefore failed on
+  this read and passed on the next. Refusals: `limit: 1001` on the blocks feed → HTTP 400
+  `invalid_limit`, `1..=1000`; transactions `limit: 100` → 100 rows; `limit: 101` → 400
+  `invalid_limit`, `1..=100`.
+- **Warm, at 1,001** (the one checked page of 1,000 and final row, `sdk-warm-1001.json`): passed, 2
+  requests: 1,000 rows (heights 1,001–2) in 5,604 ms and the final row (height 1) in 7 ms. The tip,
+  height-2 and genesis hashes equal the cold read's; 1,412 transactions, none rejected.
+- **Warm across appends** (`sdk-warm-across-appends.json`): while a pinger appended a block about
+  every 15 s on the candidate CLI, six full-feed reads 20 s apart saw tips 1,001, 1,003, 1,004,
+  1,006, 1,007 and 1,009. Every read was 2 requests (a full 1,000-row page plus the remainder), in
+  8.9, 5.0, 6.6, 4.7, 7.1 and 5.0 s at load averages 740–840. None was shortened as the cold read
+  was, so the appends left the earlier summaries reusable and only the new blocks were read cold.
+
+### Dashboard comparison and web integration
+
+The completed `localnet-r4/dashboards-ab-r4.log` contains five paired runs of each dashboard. All 30 runs passed. These are the medians from the functional runs on this loaded host.
+
+| Dashboard | Requests, master | Requests, candidate | Complete, master | Complete, candidate |
+|---|---:|---:|---:|---:|
+| Network | 6 | 4 | 605 ms | 909 ms |
+| Activity | 17 | 8 | 3,265 ms | 3,640 ms |
+| Ledger | 4 | 4 | 194 ms | 212 ms |
+
+Network and Activity needed fewer requests. All three candidate median completion times were longer. Recheck elapsed times on a quiet representative target before making a performance claim. The candidate preserves the Network interval histogram and Activity's 1,000-block history window.
+
+On November 28 the full Explorer suite passed 2,266 tests in 185 files with one opt-in test skipped on Node 24.19.0. The production build, bundle budgets and 363-row roadmap check passed. The two Python OpenAPI and MCP suites on the native trial merge `904ba5e207` passed 90 tests and 72 subtests. Native integration with the current shared Iroha revision and release-manifest signing remain with the native work. Public runtime configurations stay at 100 until their Torii is qualified for the larger limit.
