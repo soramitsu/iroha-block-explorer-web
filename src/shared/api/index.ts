@@ -99,7 +99,8 @@ import {
 } from '@/shared/api/schemas';
 
 import type { SuccessfulFetching } from '@/shared/api/consts';
-import { NOT_FOUND, SUCCESSFUL_FETCHING, UNKNOWN_ERROR } from '@/shared/api/consts';
+import { EXPLORER_PAGE_LIMIT, NOT_FOUND, SUCCESSFUL_FETCHING, UNKNOWN_ERROR } from '@/shared/api/consts';
+import { getBlockFeedPageLimit } from '@/shared/api/block-feed-page-limit';
 import { normalizeAccountIdLiteral, normalizeToriiAccountSelectorLiteral } from '@/shared/lib/account-literal';
 import type { CanonicalBlockSample } from '@/shared/lib/chain-analytics';
 import { getExplorerReadAuth } from '@/shared/lib/explorer-read-auth';
@@ -552,14 +553,24 @@ function normalizeAssetIdForApi(value: AssetId): string {
   return `${normalized.slice(0, -scope[0].length)}#dataspace:${dataspace}`;
 }
 
-/** Express active resource selectors through the SDK's canonical filter AST. */
+/** Refuse a page size outside the feed's own `1..maxLimit` before any request is made. */
+function requirePageLimit(limit: number | undefined, maxLimit: number): void {
+  if (limit !== undefined && (!Number.isInteger(limit) || limit < 1 || limit > maxLimit)) {
+    throw new RangeError(`Explorer limit must be an integer in 1..${maxLimit}`);
+  }
+}
+
+/**
+ * Express active resource selectors through the SDK's canonical filter AST.
+ * `maxLimit` is the page ceiling: 100 rows, or for the dashboards' projected block
+ * summaries the configured Torii's block-feed ceiling.
+ */
 function collectionQuery(
   params: (CursorPaginationParams & { max_block_height?: number }) | undefined,
-  selectors: Record<string, string | number | boolean | undefined> = {}
+  selectors: Record<string, string | number | boolean | undefined> = {},
+  maxLimit: number = EXPLORER_PAGE_LIMIT
 ): ListQueryInput {
-  if (params?.limit !== undefined && (!Number.isInteger(params.limit) || params.limit < 1 || params.limit > 100)) {
-    throw new RangeError('Explorer limit must be an integer in 1..100');
-  }
+  requirePageLimit(params?.limit, maxLimit);
   let filter: Filter | undefined;
   for (const [name, value] of Object.entries(selectors)) {
     if (value === undefined || value === '') continue;
@@ -922,7 +933,10 @@ export async function fetchBlockSamples(
   params: CursorPaginationParams
 ): Promise<ResultWithStatus<CollectionPage<CanonicalBlockSample>>> {
   return await fetchCollectionPage(params, BlockSampleRow, (client) =>
-    client.explorerBlocks.list({ ...collectionQuery(params), select: [...BLOCK_SAMPLE_FIELDS] })
+    client.explorerBlocks.list({
+      ...collectionQuery(params, {}, getBlockFeedPageLimit()),
+      select: [...BLOCK_SAMPLE_FIELDS],
+    })
   );
 }
 

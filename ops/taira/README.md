@@ -72,14 +72,18 @@ hash and a fresh browser startup after a coordinated shared nginx reload.
   deployment records this source closure in the manifest.
 - Set `TAIRA_RUNTIME_CONFIG` to a deployment-account-owned, non-symlink JSON file outside every
   Explorer checkout, isolated build, and release-store parent. It must not be group- or
-  world-writable. The exact four-field frontend profile is required: `toriiBaseUrl` must be
+  world-writable. The exact four-field frontend profile is required (plus the optional
+  `blockFeedPageLimit`, `100` or `1000`; set `1000` only after every Taira validator's Torii serves
+  the 1,000-row block feed): `toriiBaseUrl` must be
   `https://taira.sora.org`, `toriiForceBaseUrl` must be `true`, `networkPrefix` must be `369`, and `networkId` must be the
   canonical `hash:<64 uppercase hex>#<4 uppercase CRC16>` identity supplied from authenticated
   deployment metadata. The checksum and Iroha marker bit are checked. Missing identities or prefixes, any different prefix,
   proxy origins, failover settings, and all extra fields are rejected. Start from
   [`config.json.example`](config.json.example) and replace its identity placeholder with the
   deployment value; never infer or default it. The file is validated and
-  installed into the build before its digest is recorded.
+  installed into the build before its digest is recorded. The configs of the current public
+  releases come from png2-deploy's `poc web-config` renderer, which emits the four-field profile
+  only, so its output keeps the 100-row default.
 - Deploy only after `https://taira.sora.org/status` reports the same full revision pinned by
   `package.json`, `pnpm-lock.yaml`, and `tests/mochi/explorer-profile.json`. The status request
   explicitly negotiates JSON. Every runtime check also sends

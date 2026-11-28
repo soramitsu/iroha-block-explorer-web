@@ -1,17 +1,19 @@
 import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue';
 import { useDocumentVisibility, useIntervalFn } from '@vueuse/core';
 import { fetchBlockSamples } from '@/shared/api';
-import { SUCCESSFUL_FETCHING } from '@/shared/api/consts';
+import { getBlockFeedPageLimit } from '@/shared/api/block-feed-page-limit';
+import { EXPLORER_PAGE_LIMIT, SUCCESSFUL_FETCHING } from '@/shared/api/consts';
 import { mergeBlockSamples, type CanonicalBlockSample } from '@/shared/lib/chain-analytics';
 import { advanceHistoryScanCursor, createHistoryScanCursor, type HistoryScanCursor } from '@/shared/lib/history-scan';
 import { useBlockStream } from './useBlockStream';
 import type { BlockWindowRetention, RetainedBlockWindow } from './block-window-retention';
 
 /**
- * Authoritative maximum requested page size. Torii may end a page early when
- * its source-read budget is spent; its opaque continuation resumes that scan.
+ * Rows per head-refresh page. A live head reconnects within a few rows, so a
+ * refresh after every announced block stays small; `HEAD_REFRESH_PAGES` such
+ * pages bound how far it reads before rebuilding the window instead.
  */
-export const BLOCK_SAMPLE_PAGE_LIMIT = 100;
+export const BLOCK_HEAD_REFRESH_PAGE_LIMIT = EXPLORER_PAGE_LIMIT;
 /** Heights kept above the visible window before the oldest are dropped. */
 const RETAINED_HEADROOM = 512;
 /** Consecutive pages without new rows before a scan gives up. */
@@ -125,7 +127,10 @@ export function useBlockSampleWindow(windowSize: Ref<number>, options: BlockSamp
           restart();
           return;
         }
-        const limit = Math.min(BLOCK_SAMPLE_PAGE_LIMIT, windowSize.value - fetched.value.length);
+        // History pages use the configured Torii's block-feed ceiling: with the
+        // 1,000-row block feed a 1,000-block window is one request. Torii may end a
+        // page early when its source-read budget is spent; its continuation resumes.
+        const limit = Math.min(getBlockFeedPageLimit(), windowSize.value - fetched.value.length);
         const result = await fetchPage({ limit, cursor: current.nextCursor });
         if (run !== generation) return;
         // A refresh trimmed the range meanwhile; the next pass rebuilds from the head.
@@ -204,7 +209,7 @@ export function useBlockSampleWindow(windowSize: Ref<number>, options: BlockSamp
     let scan = createHistoryScanCursor();
     try {
       for (let page = 0; page < HEAD_REFRESH_PAGES; page += 1) {
-        const result = await fetchPage({ limit: BLOCK_SAMPLE_PAGE_LIMIT, cursor: scan.nextCursor });
+        const result = await fetchPage({ limit: BLOCK_HEAD_REFRESH_PAGE_LIMIT, cursor: scan.nextCursor });
         if (run !== generation) return;
         if (result.status !== SUCCESSFUL_FETCHING) throw pageError(result);
         scan = advanceHistoryScanCursor(scan, result.data);

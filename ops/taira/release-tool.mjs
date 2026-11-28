@@ -63,11 +63,15 @@ const REQUIRED_PNPM_VERSION = '10.11.0';
 const REQUIRED_NODE_VERSION = '24.19.0';
 const VALIDATED_RUNTIME_CONFIG = Symbol('validated-runtime-config');
 const PUBLIC_RUNTIME_CONFIG_KEYS = Object.freeze([
+  'blockFeedPageLimit',
   'networkId',
   'networkPrefix',
   'toriiBaseUrl',
   'toriiForceBaseUrl',
 ]);
+// Block-feed page sizes the Explorer accepts: 100, or 1,000 once Taira's Torii serves
+// the 1,000-row block feed. Omitting the key keeps 100.
+const BLOCK_FEED_PAGE_LIMITS = Object.freeze([100, 1000]);
 const REVIEWED_BASELINE = Object.freeze({
   explorerRevision: '68ccf50f3944aff310d1d11d5ee3c04f93f250ba',
   sdkRevision: 'a457d6b60846923441fea549edcae30626c5e939',
@@ -468,6 +472,9 @@ export function validateTairaRuntimeConfig(config) {
   }
   if (config.networkPrefix !== 369) {
     throw new Error('networkPrefix must be 369 for the Taira release');
+  }
+  if ('blockFeedPageLimit' in config && !BLOCK_FEED_PAGE_LIMITS.includes(config.blockFeedPageLimit)) {
+    throw new Error('blockFeedPageLimit must be 100 or 1000 when present');
   }
   return config;
 }

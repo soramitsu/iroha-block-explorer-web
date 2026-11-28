@@ -37,7 +37,14 @@ vi.mock('@vueuse/core', async () => {
 
 vi.mock('@/shared/api', () => ({ fetchBlockSamples: vi.fn() }));
 
-const { useBlockSampleWindow, BLOCK_SAMPLE_PAGE_LIMIT: PAGE } = await import('./useBlockSampleWindow');
+/** The configured Torii's block-feed ceiling, as the runtime config states it. */
+const pageLimit = vi.hoisted(() => ({ value: 100 as 100 | 1000 }));
+vi.mock('@/shared/api/block-feed-page-limit', () => ({ getBlockFeedPageLimit: () => pageLimit.value }));
+
+const { useBlockSampleWindow, BLOCK_HEAD_REFRESH_PAGE_LIMIT: REFRESH } = await import('./useBlockSampleWindow');
+
+/** History page size with the default config: every Torii serves 100-row pages. */
+const PAGE = 100;
 
 const T0 = Date.UTC(2026, 9, 24, 7, 0, 0);
 
@@ -55,6 +62,8 @@ function chain(initialHead: number, hashOffset = 0) {
   const state = { head: initialHead, failAt: null as number | null, calls: 0 };
   const fetchPage = vi.fn(async ({ limit, cursor }: PageArgs) => {
     state.calls += 1;
+    // Torii refuses a page above its configured ceiling (`invalid_limit`).
+    if ((limit ?? PAGE) > pageLimit.value) return { status: UNKNOWN_ERROR, error: new Error(`invalid_limit ${limit}`) } as const;
     if (state.failAt === state.calls) return { status: UNKNOWN_ERROR, error: new Error('busy') } as const;
     const top = cursor ? Number(cursor.slice(1)) : state.head;
     const items = Array.from({ length: Math.min(limit ?? PAGE, top) }, (_, index) => ({ ...block(top - index), hash: block(top - index + hashOffset).hash }));
@@ -123,6 +132,7 @@ function contiguous(samples: readonly BlockSample[]) {
 let scope: ReturnType<typeof effectScope>;
 
 beforeEach(() => {
+  pageLimit.value = 100;
   scope = effectScope();
   streamState.connectFrom.mockReset();
   streamState.onBlock = null;
@@ -699,5 +709,190 @@ describe('useBlockSampleWindow: retention', () => {
     expect(saved?.samples).toHaveLength(100);
     expect(saved?.cursor?.nextCursor).toBe(`c${1102 - 100}`);
     expect(saved?.readAt).not.toBeNull();
+  });
+});
+
+describe('useBlockSampleWindow: 100-row Torii page layout', () => {
+  it('reads a 250-block window as two full pages and the 50 still missing', async () => {
+    const { fetchPage } = chain(1102);
+    const window = scope.run(() => useBlockSampleWindow(ref(250), { fetchPage }))!;
+    await settle();
+
+    expect(fetchPage.mock.calls.map((call) => call[0])).toEqual([
+      { limit: 100, cursor: null },
+      { limit: 100, cursor: 'c1002' },
+      { limit: 50, cursor: 'c902' },
+    ]);
+    expect(window.samples.value).toHaveLength(250);
+    expect(window.samples.value[0]?.height).toBe(853);
+    expect(window.error.value).toBeNull();
+    expect(contiguous(window.samples.value)).toBe(true);
+  });
+
+  it('reads a 1,001-block chain as ten full pages and a final single-row page', async () => {
+    const { fetchPage } = chain(1001);
+    const window = scope.run(() => useBlockSampleWindow(ref(2000), { fetchPage }))!;
+    await settle();
+
+    const calls = fetchPage.mock.calls.map((call) => call[0]);
+    expect(calls).toHaveLength(11);
+    expect(calls.every((call) => call.limit === 100)).toBe(true);
+    expect(calls.at(-1)).toEqual({ limit: 100, cursor: 'c1' });
+    expect(window.samples.value).toHaveLength(1001);
+    expect(window.samples.value[0]?.height).toBe(1);
+    expect(window.reachedGenesis.value).toBe(true);
+    expect(window.error.value).toBeNull();
+    expect(contiguous(window.samples.value)).toBe(true);
+  });
+
+  it('rebuilds with 100-row pages after five refresh pages miss 500 new blocks', async () => {
+    const source = chain(1102);
+    const window = scope.run(() => useBlockSampleWindow(ref(150), { fetchPage: source.fetchPage }))!;
+    await settle();
+    const before = source.fetchPage.mock.calls.length;
+
+    source.grow(1102 + 500);
+    await window.refresh();
+    await settle();
+
+    expect(source.fetchPage.mock.calls.slice(before).map((call) => call[0].limit)).toEqual([100, 100, 100, 100, 100, 100, 50]);
+    expect(window.samples.value.at(-1)?.height).toBe(1602);
+    expect(window.samples.value).toHaveLength(150);
+    expect(window.error.value).toBeNull();
+    expect(contiguous(window.samples.value)).toBe(true);
+  });
+
+  it('surfaces a Torii refusal instead of reading a page above the ceiling', async () => {
+    const { fetchPage } = chain(1102);
+    pageLimit.value = 1000;
+    // The config says 1,000 but this Torii serves 100: the request fails visibly, with no retry at 100.
+    const refusing = vi.fn((args: PageArgs) =>
+      (args.limit ?? 0) > 100 ? Promise.resolve({ status: UNKNOWN_ERROR, error: new Error('invalid_limit') } as const) : fetchPage(args));
+    const window = scope.run(() => useBlockSampleWindow(ref(250), { fetchPage: refusing as never }))!;
+    await settle();
+
+    expect(window.error.value?.message).toBe('invalid_limit');
+    expect(refusing.mock.calls.map((call) => call[0])).toEqual([{ limit: 250, cursor: null }]);
+    expect(window.samples.value).toEqual([]);
+  });
+});
+
+describe('useBlockSampleWindow: Torii with the 1,000-row block feed', () => {
+  beforeEach(() => {
+    pageLimit.value = 1000;
+  });
+
+  it('fills a 1,050-block window with one 1,000-row page and the 50 still missing', async () => {
+    const { fetchPage } = chain(1102);
+    const window = scope.run(() => useBlockSampleWindow(ref(1050), { fetchPage }))!;
+    await settle();
+
+    expect(fetchPage.mock.calls.map((call) => call[0])).toEqual([
+      { limit: 1000, cursor: null },
+      { limit: 50, cursor: 'c102' },
+    ]);
+    expect(window.samples.value).toHaveLength(1050);
+    expect(window.samples.value[0]?.height).toBe(53);
+    expect(window.samples.value[1049]?.height).toBe(1102);
+    expect(window.coverage.value).toEqual({ loaded: 1050, target: 1050, complete: true });
+    expect(streamState.connectFrom).toHaveBeenLastCalledWith(1103);
+  });
+
+  it('requests the missing rows as one page and follows every budget-shortened page in the same cursor chain', async () => {
+    const source = chain(1102);
+    const fetchPage = vi.fn((args: PageArgs) => source.fetchPage({ ...args, limit: Math.min(args.limit ?? 1000, 3) }));
+    const window = scope.run(() => useBlockSampleWindow(ref(200), { fetchPage }))!;
+    for (let pass = 0; pass < 8; pass += 1) await settle();
+
+    expect(fetchPage.mock.calls[0]?.[0]).toEqual({ limit: 200, cursor: null });
+    expect(fetchPage).toHaveBeenCalledTimes(67);
+    expect(fetchPage.mock.calls.slice(1).every((call) => call[0].cursor !== null)).toBe(true);
+    expect(window.samples.value).toHaveLength(200);
+    expect(contiguous(window.samples.value)).toBe(true);
+  });
+
+  it('reads a 2,000-block window as two 1,000-row pages', async () => {
+    const { fetchPage } = chain(5000);
+    const window = scope.run(() => useBlockSampleWindow(ref(2000), { fetchPage }))!;
+    await settle();
+
+    expect(fetchPage.mock.calls.map((call) => call[0].limit)).toEqual([1000, 1000]);
+    expect(window.samples.value).toHaveLength(2000);
+    expect(window.error.value).toBeNull();
+    expect(contiguous(window.samples.value)).toBe(true);
+  });
+
+  it('reads a 1,001-block chain as one full page and a final single-row page', async () => {
+    const { fetchPage } = chain(1001);
+    const window = scope.run(() => useBlockSampleWindow(ref(2000), { fetchPage }))!;
+    await settle();
+
+    expect(fetchPage.mock.calls.map((call) => call[0])).toEqual([
+      { limit: 1000, cursor: null },
+      { limit: 1000, cursor: 'c1' },
+    ]);
+    expect(window.samples.value).toHaveLength(1001);
+    expect(window.samples.value[0]?.height).toBe(1);
+    expect(window.samples.value[1000]?.height).toBe(1001);
+    expect(window.reachedGenesis.value).toBe(true);
+    expect(window.coverage.value).toEqual({ loaded: 1001, target: 2000, complete: true });
+    expect(contiguous(window.samples.value)).toBe(true);
+  });
+
+  it('reads a 1,000-block window from a longer chain in exactly one request', async () => {
+    const { fetchPage } = chain(1001);
+    const window = scope.run(() => useBlockSampleWindow(ref(1000), { fetchPage }))!;
+    await settle();
+
+    expect(fetchPage.mock.calls.map((call) => call[0])).toEqual([{ limit: 1000, cursor: null }]);
+    expect(window.samples.value[0]?.height).toBe(2);
+    expect(window.reachedGenesis.value).toBe(false);
+    expect(window.coverage.value).toEqual({ loaded: 1000, target: 1000, complete: true });
+  });
+
+  it('keeps head refreshes at 100 rows and reconnects 499 new blocks on the fifth page', async () => {
+    const source = chain(1102);
+    const window = scope.run(() => useBlockSampleWindow(ref(1000), { fetchPage: source.fetchPage }))!;
+    await settle();
+    const before = source.fetchPage.mock.calls.length;
+
+    source.grow(1102 + 499);
+    await window.refresh();
+    await settle();
+
+    expect(REFRESH).toBe(100);
+    expect(source.fetchPage.mock.calls.slice(before).map((call) => call[0])).toEqual([
+      { limit: 100, cursor: null },
+      { limit: 100, cursor: 'c1501' },
+      { limit: 100, cursor: 'c1401' },
+      { limit: 100, cursor: 'c1301' },
+      { limit: 100, cursor: 'c1201' },
+    ]);
+    expect(window.samples.value.at(-1)?.height).toBe(1601);
+    expect(contiguous(window.samples.value)).toBe(true);
+    expect(window.error.value).toBeNull();
+  });
+
+  it('rebuilds with one window-sized page after five refresh pages miss 500 new blocks', async () => {
+    const source = chain(1102);
+    const window = scope.run(() => useBlockSampleWindow(ref(1000), { fetchPage: source.fetchPage }))!;
+    await settle();
+    const before = source.fetchPage.mock.calls.length;
+
+    source.grow(1102 + 500);
+    await window.refresh();
+    await settle();
+
+    expect(source.fetchPage.mock.calls.slice(before).map((call) => call[0])).toEqual([
+      { limit: 100, cursor: null },
+      { limit: 100, cursor: 'c1502' },
+      { limit: 100, cursor: 'c1402' },
+      { limit: 100, cursor: 'c1302' },
+      { limit: 100, cursor: 'c1202' },
+      { limit: 1000, cursor: null },
+    ]);
+    expect(window.samples.value.at(-1)?.height).toBe(1602);
+    expect(window.samples.value).toHaveLength(1000);
+    expect(contiguous(window.samples.value)).toBe(true);
   });
 });

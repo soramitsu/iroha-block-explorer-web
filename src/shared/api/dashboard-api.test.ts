@@ -9,8 +9,9 @@ vi.mock('@vueuse/core', () => ({
   useEventSource: vi.fn(() => ({ data: ref<string | null>(null), status: ref('CONNECTING') })),
 }));
 
+const runtimeConfig = vi.hoisted(() => ({ value: {} as { blockFeedPageLimit?: 100 | 1000 } }));
 vi.mock('@/shared/runtime-config', () => ({
-  getRuntimeConfig: () => ({}),
+  getRuntimeConfig: () => runtimeConfig.value,
 }));
 
 const TORII_ENV = { VITE_API_URL: 'https://torii.example' };
@@ -67,6 +68,7 @@ function without(value: Record<string, unknown>, ...keys: string[]): Record<stri
 }
 
 beforeEach(() => {
+  runtimeConfig.value = {};
   if (typeof localStorage !== 'undefined' && typeof localStorage.clear === 'function') localStorage.clear();
 });
 
@@ -109,6 +111,75 @@ describe('fetchBlockSamples', () => {
       // An unreadable body keeps unknown counts instead of measured zeros.
       { height: 1101, hash: BLOCK_HASH, createdAtMs: null, transactionsTotal: 0, transactionsRejected: 0 },
     ]);
+  });
+
+  it('keeps block pages at 100 rows unless the config says Torii serves the 1,000-row block feed', async () => {
+    const spy = vi.fn().mockImplementation(() => jsonResponse({ items: [], next_cursor: null }));
+    global.fetch = spy as any;
+    const api = await importApi();
+    await api.fetchBlockSamples({ limit: 100 });
+
+    expect(sentQuery(spy).limit).toBe(100);
+    await expect(api.fetchBlockSamples({ limit: 101 })).rejects.toThrow(/in 1\.\.100$/);
+    await expect(api.fetchBlockSamples({ limit: 1000 })).rejects.toThrow(/in 1\.\.100$/);
+    runtimeConfig.value = { blockFeedPageLimit: 100 };
+    await expect(api.fetchBlockSamples({ limit: 101 })).rejects.toThrow(/in 1\.\.100$/);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('requests a full 1,000-row block page and refuses larger pages before sending', async () => {
+    runtimeConfig.value = { blockFeedPageLimit: 1000 };
+    const spy = vi.fn().mockImplementation(() => jsonResponse({ items: [], next_cursor: null }));
+    global.fetch = spy as any;
+    const api = await importApi();
+    const result = await api.fetchBlockSamples({ limit: 1000 });
+
+    expect(sentQuery(spy).limit).toBe(1000);
+    expect(result.status).toBe(SUCCESSFUL_FETCHING);
+    for (const limit of [0, 1001, 1.5]) {
+      await expect(api.fetchBlockSamples({ limit })).rejects.toThrow(/in 1\.\.1000$/);
+    }
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('parses a full 1,000-row block page', async () => {
+    runtimeConfig.value = { blockFeedPageLimit: 1000 };
+    const row = { hash: BLOCK_HASH, created_at: '2026-10-24T07:48:01Z', transactions_total: 2, transactions_rejected: 1 };
+    const items = Array.from({ length: 1000 }, (_, index) => ({ ...row, height: 1001 - index }));
+    global.fetch = vi.fn().mockImplementation(() => jsonResponse({ items, next_cursor: 'next-page' })) as any;
+    const api = await importApi();
+    const result = await api.fetchBlockSamples({ limit: 1000 });
+
+    expect(result.status).toBe(SUCCESSFUL_FETCHING);
+    if (result.status !== SUCCESSFUL_FETCHING) return;
+    expect(result.data.items).toHaveLength(1000);
+    expect(result.data.items[0]).toMatchObject({ height: 1001, transactionsTotal: 2, transactionsRejected: 1 });
+    expect(result.data.items[999]?.height).toBe(2);
+    expect(result.data.nextCursor).toBe('next-page');
+  });
+
+  it('keeps plain block pages at 100 rows even where the 1,000-row block feed is configured', async () => {
+    runtimeConfig.value = { blockFeedPageLimit: 1000 };
+    const spy = vi.fn().mockImplementation(() => jsonResponse({ items: [], next_cursor: null }));
+    global.fetch = spy as any;
+    const api = await importApi();
+    await api.fetchBlocks({ limit: 100 });
+
+    expect(sentQuery(spy).limit).toBe(100);
+    await expect(api.fetchBlocks({ limit: 101 })).rejects.toThrow(/in 1\.\.100$/);
+    await expect(api.fetchBlocks({ limit: 1000 })).rejects.toThrow(/in 1\.\.100$/);
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects a page with more rows than the requested 1,000', async () => {
+    runtimeConfig.value = { blockFeedPageLimit: 1000 };
+    const row = { hash: BLOCK_HASH, created_at: '2026-10-24T07:48:01Z', transactions_total: 0, transactions_rejected: 0 };
+    const items = Array.from({ length: 1001 }, (_, index) => ({ ...row, height: 1001 - index }));
+    global.fetch = vi.fn().mockImplementation(() => jsonResponse({ items, next_cursor: null })) as any;
+    const api = await importApi();
+    await expect(api.fetchBlockSamples({ limit: 1000 })).rejects.toThrow(
+      /more items than the requested limit|exceeds the requested limit/
+    );
   });
 
   it('rejects a page that ignored the projection', async () => {
@@ -221,6 +292,15 @@ describe('fetchTransactionSamples', () => {
       executable: 'Instructions',
       status: 'Committed',
     });
+  });
+
+  it('keeps the transactions feed at its 100-row ceiling where the 1,000-row block feed is configured', async () => {
+    runtimeConfig.value = { blockFeedPageLimit: 1000 };
+    const spy = vi.fn().mockImplementation(() => jsonResponse({ items: [], next_cursor: null }));
+    global.fetch = spy as any;
+    const api = await importApi();
+    await expect(api.fetchTransactionSamples({ limit: 101 })).rejects.toThrow(/in 1\.\.100$/);
+    expect(spy).not.toHaveBeenCalled();
   });
 
   it('keeps unknown executable kinds instead of failing the page', async () => {
