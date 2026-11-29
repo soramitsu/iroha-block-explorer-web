@@ -270,25 +270,35 @@ The completed `localnet-r4/dashboards-ab-r4.log` contains five paired runs of ea
 
 Network and Activity needed fewer requests. All three candidate median completion times were longer. Recheck elapsed times on a quiet representative target before making a performance claim. The candidate preserves the Network interval histogram and Activity's 1,000-block history window.
 
-On November 28 the full Explorer suite passed 2,266 tests in 185 files with one opt-in test skipped on Node 24.19.0. The production build, bundle budgets and 363-row roadmap check passed. The two Python OpenAPI and MCP suites on the native trial merge `904ba5e207` passed 90 tests and 72 subtests. Native integration with the current shared Iroha revision and release-manifest signing remain with the native work. Public runtime configurations stay at 100 until their Torii is qualified for the larger limit.
+On November 28 the full Explorer suite passed 2,266 tests in 185 files with one opt-in test skipped on Node 24.19.0. The production build, bundle budgets and 363-row roadmap check passed. The two Python OpenAPI and MCP suites on the native trial merge `904ba5e207` passed 90 tests and 72 subtests. Public runtime configurations stay at 100 until their Torii is qualified for the larger limit.
 
 ## Native integration on shared optimizations
 
-Explorer [PR #117](https://github.com/soramitsu/iroha-block-explorer-web/pull/117) landed on master at `3dc7c677100245d0546a4de3b5efc24dc5cd58f1`. The comparison above uses the completed 30-run dashboard log. A quiet matched-fixture elapsed-time measurement remains open.
+Explorer [PR #117](https://github.com/soramitsu/iroha-block-explorer-web/pull/117) landed on master at `3dc7c677100245d0546a4de3b5efc24dc5cd58f1`. The four-peer, SDK and 30 dashboard runs above belong to their recorded fixture.
 
-[Native PR #5682](https://github.com/hyperledger-iroha/iroha/pull/5682) targets shared `optimizations` at `00583776dff70713c1549aec1233cbb96f7eff01`, which includes `e37eef6e41`. The integrated commit `6adf59157571988d5e256e31d1d7d2b7239cf0c9` and signed, DCO-checked PR source `f35e30973424960096b95db0ab19a75da2733b39` contain the same Git tree, `4173a9f78e3cc97d09f08b475e18b4a3d2c90a6e`. The production source merged cleanly. The recovery inventory needed the fingerprints of the merged source files.
+[Native PR #5682](https://github.com/hyperledger-iroha/iroha/pull/5682) targets `00583776dff70713c1549aec1233cbb96f7eff01` on shared `optimizations`, which includes `e37eef6e41`. Its signed review head is `b109162a87f80f6d4c73e9571eb8477be4e9be17` (tree `a7bcb821081c4a5fcdbe5b61db107544ca07dce1`). The native source and OpenAPI changes merged cleanly. The first integration refreshed nine fingerprints for merged files and preserved their recovery-boundary classifications.
 
-The OpenAPI and MCP contract files passed 90 tests and 72 subtests on the integrated tree. The earlier merged-check log records a passing Core, Torii and daemon library type check on trial `904ba5e207`. The four-peer, SDK and dashboard measurements above apply to their recorded fixture.
+### Historical Core failures
 
-The panic-recovery guard failed on both the parent and the integration. A full record comparison found ten stale or missing entries on the parent and nine on the integration. Refreshing the merged `routing.rs` removed its stale digest. All nine remaining entries have identical expected and actual values on both revisions. The former World-field count, protocol variant and three anonymous-ballot domain discrepancies also changed upstream. Both current trees contain 342 projected World fields and eleven network variants, and upstream retired the source of the three domains.
+Five of the six historical Core failures passed on the first integration, `6adf59157571988d5e256e31d1d7d2b7239cf0c9`. The upstream parent already projected 342 World fields and eleven network variants and had retired the three anonymous-ballot domains. The sixth test, `tracked_inventory_matches_the_source`, exposed an EX-363 count error. The append-safe summary image added a classified domain while the tracked total stayed at 1,265. The native generator set the count to 1,266 and refreshed 36 source line references in `specs/state_table_inventory.json`.
+
+### Native suites
+
+The warm Torii test executable passed all 363 affected cases on the corrected checkout, including the 1,001-block cold, warm and append boundary. The six historical Core tests also passed against the corrected source and state inventory using the first integration’s executable. The corrected Core test build and the Core, Torii and daemon library check are in progress.
+
+### Panic recovery inventory
+
+The full panic guard found ten stale or missing entries on the shared parent and nine on the corrected review head. Refreshing the merged `routing.rs` removed its stale digest. All nine remaining entries have identical expected and actual values across the comparison. The guard on the corrected head emitted the same diagnostic as the first integration. The nine inherited discrepancies consist of seven stale entries and two missing entries.
 
 ### OpenAPI custody
 
 | Source | Bytes and SHA-256 of all three OpenAPI copies | Bytes and SHA-256 recorded by both manifests |
 | --- | --- | --- |
 | Trial `904ba5e207` | 4,556,572 · `63aa85fa589bc811e2281b84b8f9e075d7e5449f375967c03f5e3d977b5815f3` | 4,553,353 · `f7267f98fd5d0b99aec9272f742c7c64580ffba1db8362eea808c2721f91367a` |
-| Integrated tree `4173a9f78e` | 4,471,556 · `8d5e85942ceaa7426abecd6e712caf1b9debc6b944c42675ff82ef90ecc6c6c4` | 4,153,707 · `a79298ada4f0a04bbaa1c6e737ac733f27a9879c8a1b166acc3d548b73c0f96d` |
+| Native PR head `b109162a87` | 4,471,556 · `8d5e85942ceaa7426abecd6e712caf1b9debc6b944c42675ff82ef90ecc6c6c4` | 4,153,707 · `a79298ada4f0a04bbaa1c6e737ac733f27a9879c8a1b166acc3d548b73c0f96d` |
 
-The I3 coordinator received the handoff in the integration chat and the shared `qualify-20261125/live-upgrade/EX-363-OpenAPI-handoff.md` record. Native PR head `57b2ca4525304e1b1ff3806bb93b1dceddb73a19` changes only the owner-generated OpenAPI Cargo.lock pin above `f35e309734`. The provisioner verified the new pin against the 280,234-byte lockfile. The integrated OpenAPI/MCP suites passed 90 tests and 72 subtests again on this PR head.
+On `b109162a87`, the OpenAPI and MCP files passed 90 tests and 72 subtests. The owner generator reproduced all three authored copies. Private output-only rehearsal `808df8e6c46cdfc640959412aa0b8c969aae727e` passed the release-input, version and unsigned alias checks. The strict verifier rejected both unsigned aliases as expected. The authored-spec receipt records `runtime_projection: not_executed`.
 
-The owner generator produced the exact 4,471,556 authored bytes on that clean head. A private output-only rehearsal `13afe849b1a6696a8e9cc09c2f17cb2f1ac79bd1` passed release-input provenance, version verification and the unsigned alias checks. The strict signature check rejected both unsigned aliases as expected. The receipt records `runtime_projection: not_executed`. I3 still owns the final release-surface reseal, generation from the landed source and strict signed replay. The operator-supplied allowlist route was selected. Production signing still needs the final source and the authorized external signer's public binding. A public configuration can opt into 1,000 only after its pinned service runs and passes the matching build.
+The owner provisioner verified the release pin against the 280,234-byte Cargo.lock, SHA-256 `0b552a9ac0f204ceb3b09e82c42a4939fc8c2ce51b84a6ad11450f62da2a5f8d`.
+
+The I3 integration chat and shared `qualify-20261125/live-upgrade/EX-363-OpenAPI-handoff.md` carry the custody request. The release uses an operator-supplied public allowlist. I3 still needs the landed source, the release-surface reseal and an authorized external Ed25519 signer for strict signed verification. Public configurations default to 100. A public deployment can opt into 1,000 after its pinned Torii serves the qualified build.
