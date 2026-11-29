@@ -284,7 +284,9 @@ Five of the six historical Core failures passed on the first integration, `6adf5
 
 ### Native suites
 
-The warm Torii test executable passed all 363 affected cases on the corrected checkout, including the 1,001-block cold, warm and append boundary. The six historical Core tests also passed against the corrected source and state inventory using the first integration’s executable. The corrected Core test build and the Core, Torii and daemon library check are in progress.
+On the corrected head, the rebuilt Core harness passed 501 affected tests with two ignored, including all six historical failures and all 12 Kura summary tests. An explicit repeat of the six passed. Running the ignored native generator separately reproduced the signed inventory byte for byte (SHA-256 `9c105fbdbc4ef18d3d567e6542c03fff7acd046eee7a73ebea1b0b44de4eb262`). The rebuilt Torii harness passed all 363 affected tests, including the 1,001-block cold, warm and append boundary. The final build used the same Cargo package and feature selection as the earlier run. Incremental writes were disabled for the two test-profile packages after the host ran out of disk. The consolidated receipt, `logs/ex363-qualification-b109162a87.json`, includes both executable hashes, all six historical test names, the 12 Kura cases and the dashboard medians.
+
+The native merged-check log, `logs/r4-check-merged.log`, records a successful Core and Torii library check on trial `904ba5e207` against `05d554c19a`. Repeating the command on `b109162a87` passed. The command also names the binary package `irohad`, which Cargo skips with `--lib`. The four-peer fixture used the actual earlier `iroha3d` binary. An explicit `cargo check --locked --profile local-release -p irohad --bin iroha3d` then passed on `b109162a87` with the daemon’s default features. The check covered `irohad_lib` and the binary package in the existing localnet build lane. The receipt is `logs/integration-b109162a87-daemon-check.log`.
 
 ### Panic recovery inventory
 
@@ -301,4 +303,10 @@ On `b109162a87`, the OpenAPI and MCP files passed 90 tests and 72 subtests. The 
 
 The owner provisioner verified the release pin against the 280,234-byte Cargo.lock, SHA-256 `0b552a9ac0f204ceb3b09e82c42a4939fc8c2ce51b84a6ad11450f62da2a5f8d`.
 
-The I3 integration chat and shared `qualify-20261125/live-upgrade/EX-363-OpenAPI-handoff.md` carry the custody request. The release uses an operator-supplied public allowlist. I3 still needs the landed source, the release-surface reseal and an authorized external Ed25519 signer for strict signed verification. Public configurations default to 100. A public deployment can opt into 1,000 after its pinned Torii serves the qualified build.
+The I3 integration chat and shared `qualify-20261125/live-upgrade/EX-363-OpenAPI-handoff.md` carry the custody request. The release uses an operator-supplied public allowlist. I3 still needs the landed source, the release-surface reseal and an authorized external Ed25519 signer for strict signed verification.
+
+### Merge and public rollout
+
+The native PR is open. Its contribution rules require green checks and two approvals from active maintainers. Hosted checks include warnings denied in `ark-ff` and Norito, a cancelled lane classification, a compiler killed with SIGKILL, and JavaScript bundle and Connect test failures. Local qualification covers the affected suites listed above. [Native contribution rules](https://github.com/hyperledger-iroha/iroha/blob/00583776dff70713c1549aec1233cbb96f7eff01/CONTRIBUTING.md) · [Rust CI run](https://github.com/hyperledger-iroha/iroha/actions/runs/46208036416) · [SDK CI run](https://github.com/hyperledger-iroha/iroha/actions/runs/46208036386)
+
+Public configurations default to 100. A public deployment can opt into 1,000 after its pinned Torii serves the qualified build.
