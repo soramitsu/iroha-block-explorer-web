@@ -28,7 +28,7 @@ two dials reserved for commit latency and queue depth.
   `09e03422…`). The two patches overlap in four paths (the `execute` and walk
   bodies, a cursor-size constant and two spec paragraphs) without conflict.
 
-## Upstream changes (Iroha, uncommitted in `../iroha-explorer-summary-appends`)
+## Upstream changes in Iroha
 
 ### Block summaries survive appends (Kura)
 
@@ -271,3 +271,22 @@ The completed `localnet-r4/dashboards-ab-r4.log` contains five paired runs of ea
 Network and Activity needed fewer requests. All three candidate median completion times were longer. Recheck elapsed times on a quiet representative target before making a performance claim. The candidate preserves the Network interval histogram and Activity's 1,000-block history window.
 
 On November 28 the full Explorer suite passed 2,266 tests in 185 files with one opt-in test skipped on Node 24.19.0. The production build, bundle budgets and 363-row roadmap check passed. The two Python OpenAPI and MCP suites on the native trial merge `904ba5e207` passed 90 tests and 72 subtests. Native integration with the current shared Iroha revision and release-manifest signing remain with the native work. Public runtime configurations stay at 100 until their Torii is qualified for the larger limit.
+
+## Native integration on shared optimizations
+
+Explorer [PR #117](https://github.com/soramitsu/iroha-block-explorer-web/pull/117) landed on master at `3dc7c677100245d0546a4de3b5efc24dc5cd58f1`. The comparison above uses the completed 30-run dashboard log. A quiet matched-fixture elapsed-time measurement remains open.
+
+[Native PR #5682](https://github.com/hyperledger-iroha/iroha/pull/5682) targets shared `optimizations` at `00583776dff70713c1549aec1233cbb96f7eff01`, which includes `e37eef6e41`. The integrated commit `6adf59157571988d5e256e31d1d7d2b7239cf0c9` and signed, DCO-checked PR source `f35e30973424960096b95db0ab19a75da2733b39` contain the same Git tree, `4173a9f78e3cc97d09f08b475e18b4a3d2c90a6e`. The production source merged cleanly. The recovery inventory needed the fingerprints of the merged source files.
+
+The OpenAPI and MCP contract files passed 90 tests and 72 subtests on the integrated tree. The earlier merged-check log records a passing Core, Torii and daemon library type check on trial `904ba5e207`. The four-peer, SDK and dashboard measurements above apply to their recorded fixture.
+
+The panic-recovery guard failed on both the parent and the integration. A full record comparison found ten stale or missing entries on the parent and nine on the integration. Refreshing the merged `routing.rs` removed its stale digest. All nine remaining entries have identical expected and actual values on both revisions. The former World-field count, protocol variant and three anonymous-ballot domain discrepancies also changed upstream. Both current trees contain 342 projected World fields and eleven network variants, and upstream retired the source of the three domains.
+
+### OpenAPI custody
+
+| Source | Bytes and SHA-256 of all three OpenAPI copies | Bytes and SHA-256 recorded by both manifests |
+| --- | --- | --- |
+| Trial `904ba5e207` | 4,556,572 · `63aa85fa589bc811e2281b84b8f9e075d7e5449f375967c03f5e3d977b5815f3` | 4,553,353 · `f7267f98fd5d0b99aec9272f742c7c64580ffba1db8362eea808c2721f91367a` |
+| Integrated tree `4173a9f78e` | 4,471,556 · `8d5e85942ceaa7426abecd6e712caf1b9debc6b944c42675ff82ef90ecc6c6c4` | 4,153,707 · `a79298ada4f0a04bbaa1c6e737ac733f27a9879c8a1b166acc3d548b73c0f96d` |
+
+The I3 coordinator received the handoff in the integration chat and the shared `qualify-20261125/live-upgrade/EX-363-OpenAPI-handoff.md` record. The owner provisioner found the inherited 283,575-byte lock pin stale against the 280,234-byte Cargo.lock and verified the corrected pin in private staging. I3 owns the pin on the final source, the release-surface reseal, output-only manifest generation and the strict signed replay. The operator-supplied allowlist route was selected. Production signing still needs the final source and the authorized external signer's public binding. A public configuration can opt into 1,000 only after its pinned service runs and passes the matching build.
