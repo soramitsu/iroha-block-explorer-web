@@ -5,6 +5,11 @@ import { ensureLocaleLoaded } from '@/shared/lib/localization';
 
 const RTL_LOCALES = ['ar', 'ur', 'he', 'dv'];
 
+/** Whether the locale is written right to left. */
+export function isRtlLocale(value: string): boolean {
+  return RTL_LOCALES.includes(value);
+}
+
 export const useApplicationLanguage = () => {
   const language = useLocalStorage('app-language', 'en');
   const { locale } = useI18n();
@@ -16,7 +21,7 @@ export const useApplicationLanguage = () => {
 
   function applyDirection(value: string) {
     if (typeof document === 'undefined') return;
-    const isRtl = RTL_LOCALES.includes(value);
+    const isRtl = isRtlLocale(value);
     const html = document.documentElement;
     html.lang = value || 'en';
     html.dir = isRtl ? 'rtl' : 'ltr';

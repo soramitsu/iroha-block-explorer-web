@@ -14,6 +14,7 @@ export const navigationGroups = [
   ] },
   { id: 'network', i18nKey: 'ux.network', items: [
     { i18nKey: 'telemetry.telemetry', to: '/telemetry', names: ['telemetry'] },
+    { i18nKey: 'blockRound.nav', to: '/how-blocks-are-made', names: ['block-round'] },
     { i18nKey: 'dataspaces.nav', to: '/dataspaces', names: ['dataspaces', 'dataspaces-details'] },
     { i18nKey: 'governance.nav', to: '/governance', names: ['governance-dashboard'] },
     { i18nKey: 'parameters.nav', to: '/parameters', names: ['system-parameters'] },

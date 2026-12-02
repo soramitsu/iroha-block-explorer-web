@@ -2998,6 +2998,74 @@
       }
     }
   },
+  "blockRound": {
+    "nav": "La création d’un bloc",
+    "eyebrow": "Comment ça marche",
+    "title": "Comment Iroha crée un bloc",
+    "subtitle": "Un paiement part d’un portefeuille et parvient aux validateurs. Un validateur propose un bloc, un autre recueille les votes. Le bloc devient alors définitif.",
+    "dashboardLink": "Vous découvrez Iroha ? Voyez comment se crée un bloc",
+    "stagesLabel": "Les étapes de création d’un bloc",
+    "stages": {
+      "sign": "Signer",
+      "share": "Partager",
+      "build": "Construire",
+      "propose": "Proposer",
+      "execute": "Exécuter",
+      "prepare": "Préparation",
+      "commit": "Engagement",
+      "apply": "Appliquer"
+    },
+    "captions": {
+      "idle": "Il n’y a rien à traiter, donc aucun bloc n’est créé. La hauteur de la chaîne reste la même.",
+      "sign": "{from} demande à verser {amount} à {to}. Le portefeuille signe la demande et l’envoie au pair {peer}.",
+      "gossip": "Le pair {peer} vérifie le paiement, l’ajoute à sa file d’attente et le transmet aux pairs auxquels il est connecté. Chaque pair a sa propre file d’attente.",
+      "build": "Le pair {peer} dirige ce tour. Il choisit le paiement dans sa file d’attente et l’inclut dans le bloc qu’il propose. Un bloc réel peut contenir de nombreux paiements.",
+      "propose": "Le meneur envoie une proposition signée aux autres validateurs. Les données du bloc arrivent par morceaux que les validateurs peuvent vérifier et assembler.",
+      "execute": "Chaque validateur exécute les paiements dans le même ordre en partant des mêmes soldes. Tous obtiennent le même résultat.",
+      "prepare": "{voters} validateurs émettent un vote de préparation pour le bloc et le résultat de leur calcul. Le pair {peer} recueille les votes, y compris le sien.",
+      "prepareCert": "Le pair {peer} réunit {votes} votes concordants dans un certificat de préparation et l’envoie aux {others} autres validateurs.",
+      "commit": "Après avoir vérifié le certificat de préparation, les {voters} validateurs émettent un vote d’engagement. Le pair {peer} recueille aussi ces votes.",
+      "commitCert": "Avec {votes} votes d’engagement concordants, le certificat final est constitué. Le bloc #{height} et son résultat sont définitifs. Le pair {peer} partage le certificat.",
+      "final": "Le bloc rejoint la chaîne. Chaque pair met à jour ses soldes et retire de sa file d’attente les paiements du bloc.",
+      "rotate": "Pour le bloc suivant de cet exemple, le meneur et le collecteur avancent chacun d’une place sur le cercle."
+    },
+    "labels": {
+      "leader": "MENEUR",
+      "collector": "COLLECTEUR",
+      "collectorTally": "COLLECTEUR {count}/{quorum}",
+      "peer": "Pair {number}",
+      "wallet": "Portefeuille",
+      "walletHintKey": "signe avec la clé",
+      "walletHintPhone": "sur le téléphone",
+      "world": "État global",
+      "worldHint": "soldes chez chaque pair",
+      "worldAfter": "après le bloc #{height}",
+      "chain": "Chaîne",
+      "chainHint": "blocs définitifs",
+      "apply": "appliquer",
+      "block": "Bloc #{height}",
+      "nextBlock": "bloc suivant",
+      "blockBuilt": "{count} Tx · créé par le pair {peer}",
+      "chainTransactions": "{count} Tx"
+    },
+    "controls": {
+      "pause": "Mettre en pause",
+      "play": "Lire",
+      "next": "Étape suivante",
+      "speed": "Vitesse {factor}×"
+    },
+    "legend": {
+      "leader": "propose le bloc",
+      "collector": "recueille les votes et crée les certificats",
+      "transaction": "paiement dans la file d’attente d’un pair",
+      "prepare": "vote de préparation",
+      "commit": "vote d’engagement",
+      "certificate": "certificat",
+      "standby": "l’ensemble B vérifie le bloc et peut aussi voter si les votes tardent à arriver"
+    },
+    "note": "Dans cet exemple simplifié, il y a un paiement sur la chaîne globale, sept validateurs et aucune voie supplémentaire. Le bloc est accepté dès le premier essai. L’animation est ralentie. Un vrai réseau est beaucoup plus rapide.",
+    "summary": "Après le bloc #{height}, l’état global indique les soldes suivants : {balances}."
+  },
   "navigation": {
     "menu": "Menu",
     "groups": {
