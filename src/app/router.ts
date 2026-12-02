@@ -131,6 +131,11 @@ export const routes = [
     component: () => import('@/pages/dashboards/LedgerDashboard.vue'),
   },
   {
+    path: '/how-blocks-are-made',
+    name: 'block-round',
+    component: () => import('@/pages/BlockRoundPage.vue'),
+  },
+  {
     path: '/telemetry',
     name: 'telemetry',
     component: () => import('@/pages/NodesTelemetry.vue'),

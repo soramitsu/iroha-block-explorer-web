@@ -2998,6 +2998,74 @@
       }
     }
   },
+  "blockRound": {
+    "nav": "Blok nasıl oluşur?",
+    "eyebrow": "Nasıl çalışır?",
+    "title": "Iroha bir bloğu nasıl oluşturur?",
+    "subtitle": "Ödeme cüzdandan doğrulayıcılara gider. Bir doğrulayıcı blok önerir, bir diğeri oyları toplar. Ardından blok kesinleşir.",
+    "dashboardLink": "Iroha ile yeni mi tanıştınız? Bir bloğun nasıl oluştuğunu görün",
+    "stagesLabel": "Bir bloğun oluşum adımları",
+    "stages": {
+      "sign": "İmzalama",
+      "share": "Paylaşma",
+      "build": "Oluşturma",
+      "propose": "Önerme",
+      "execute": "Yürütme",
+      "prepare": "Hazırlık",
+      "commit": "Kesinleştirme",
+      "apply": "Uygulama"
+    },
+    "captions": {
+      "idle": "İşlenecek bir şey yoksa blok oluşmaz. Zincir aynı yükseklikte kalır.",
+      "sign": "Gönderen {from}, alıcı {to} için {amount} tutarında ödeme talimatı verir. Cüzdan talimatı imzalar ve {peer} numaralı eşe gönderir.",
+      "gossip": "{peer} numaralı eş ödemeyi kontrol eder, kuyruğa alır ve bağlı olduğu eşlerle paylaşır. Her eş kendi kuyruğunu tutar.",
+      "build": "Bu turun lideri {peer} numaralı eştir. Ödemeyi kendi kuyruğundan seçer ve önerdiği bloğa ekler. Gerçek bir blok çok sayıda ödeme içerebilir.",
+      "propose": "Lider, diğer doğrulayıcılara imzalı bir öneri gönderir. Blok verileri, doğrulayıcıların kontrol edip birleştirebileceği parçalar hâlinde iletilir.",
+      "execute": "Her doğrulayıcı aynı bakiyelerden başlayarak ödemeleri aynı sırayla yürütür. Hepsi aynı sonucu elde eder.",
+      "prepare": "{voters} doğrulayıcı, blok ve hesapladığı sonuç için hazırlık oyu verir. {peer} numaralı eş, kendi oyu da dâhil olmak üzere oyları toplar.",
+      "prepareCert": "{peer} numaralı eş, birbiriyle uyuşan {votes} oyu birleştirerek bir hazırlık sertifikası oluşturur. Sertifikayı diğer {others} doğrulayıcıya gönderir.",
+      "commit": "{voters} doğrulayıcı hazırlık sertifikasını kontrol ettikten sonra kesinleştirme oyu verir. Bu oyları da {peer} numaralı eş toplar.",
+      "commitCert": "Birbiriyle uyuşan {votes} kesinleştirme oyu, son sertifikayı oluşturur. Blok #{height} ve sonucu artık kesindir. {peer} numaralı eş sertifikayı paylaşır.",
+      "final": "Blok zincire eklenir. Her eş bakiyelerini günceller ve bu bloktaki ödemeleri kuyruğundan çıkarır.",
+      "rotate": "Bu örnekte sıradaki blok için hem lider hem de toplayıcı rolü halkada bir sonraki eşe geçer."
+    },
+    "labels": {
+      "leader": "LİDER",
+      "collector": "TOPLAYICI",
+      "collectorTally": "TOPLAYICI {count}/{quorum}",
+      "peer": "Eş {number}",
+      "wallet": "Cüzdan",
+      "walletHintKey": "anahtarla imzalar",
+      "walletHintPhone": "telefonda",
+      "world": "Genel durum",
+      "worldHint": "her eşin sakladığı bakiyeler",
+      "worldAfter": "Blok #{height} sonrası",
+      "chain": "Zincir",
+      "chainHint": "kesinleşmiş bloklar",
+      "apply": "uygula",
+      "block": "Blok #{height}",
+      "nextBlock": "sıradaki blok",
+      "blockBuilt": "{count} işlem · oluşturan eş {peer}",
+      "chainTransactions": "{count} işlem"
+    },
+    "controls": {
+      "pause": "Duraklat",
+      "play": "Oynat",
+      "next": "Sonraki adım",
+      "speed": "Hız {factor}×"
+    },
+    "legend": {
+      "leader": "blok önerir",
+      "collector": "oyları toplar ve sertifikaları oluşturur",
+      "transaction": "bir eşin kuyruğundaki ödeme",
+      "prepare": "hazırlık oyu",
+      "commit": "kesinleştirme oyu",
+      "certificate": "sertifika",
+      "standby": "B kümesindeki doğrulayıcılar bloğu kontrol eder ve oylar yavaş gelirse onlar da oy verebilir"
+    },
+    "note": "Bu basit örnekte küresel zincirde tek bir ödeme ve yedi doğrulayıcı var. Ek işlem hattı yok ve blok ilk denemede kesinleşiyor. Animasyon yavaşlatıldı. Gerçek bir ağ çok daha hızlı çalışır.",
+    "summary": "#{height} numaralı bloktan sonra genel durum şöyledir: {balances}."
+  },
   "navigation": {
     "menu": "Menü",
     "groups": {

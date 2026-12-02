@@ -2998,6 +2998,74 @@
       }
     }
   },
+  "blockRound": {
+    "nav": "Cómo se crea un bloque",
+    "eyebrow": "Cómo funciona",
+    "title": "Cómo crea Iroha un bloque",
+    "subtitle": "Un pago pasa de una billetera a los validadores. Un validador propone un bloque y otro recoge los votos. Así, el bloque queda confirmado de forma definitiva.",
+    "dashboardLink": "¿Es tu primera vez en Iroha? Descubre cómo se crea un bloque",
+    "stagesLabel": "Pasos para crear un bloque",
+    "stages": {
+      "sign": "Firmar",
+      "share": "Compartir",
+      "build": "Crear",
+      "propose": "Proponer",
+      "execute": "Ejecutar",
+      "prepare": "Preparación",
+      "commit": "Confirmación",
+      "apply": "Aplicar"
+    },
+    "captions": {
+      "idle": "No hay nada listo para procesar, así que no se crea ningún bloque. La cadena sigue a la misma altura.",
+      "sign": "{from} pide enviar {amount} a {to}. La billetera firma la solicitud y la envía al par {peer}.",
+      "gossip": "El par {peer} comprueba el pago, lo añade a su cola y lo comparte con los pares a los que está conectado. Cada par tiene su propia cola.",
+      "build": "El par {peer} dirige esta ronda. Elige el pago de su cola y lo incluye en el bloque que propone. Un bloque real puede contener muchos pagos.",
+      "propose": "El líder envía una propuesta firmada a los demás validadores. Los datos del bloque se envían por partes que los validadores pueden comprobar y unir.",
+      "execute": "Cada validador ejecuta los pagos en el mismo orden y parte de los mismos saldos. Todos obtienen el mismo resultado.",
+      "prepare": "En la fase de preparación, {voters} validadores votan por el bloque y por el resultado que han calculado. El par {peer} recoge los votos, incluido el suyo.",
+      "prepareCert": "El par {peer} reúne {votes} votos coincidentes en un certificado de preparación y lo envía a los otros {others} validadores.",
+      "commit": "Tras comprobar el certificado de preparación, los {voters} validadores emiten su voto de confirmación. El par {peer} recoge también estos votos.",
+      "commitCert": "Con {votes} votos de confirmación coincidentes se forma el certificado final. El bloque #{height} y su resultado son definitivos. El par {peer} comparte el certificado.",
+      "final": "El bloque se añade a la cadena. Cada par actualiza sus saldos y retira de su cola los pagos del bloque.",
+      "rotate": "En este ejemplo, para el siguiente bloque, el líder y el recolector avanzan un puesto cada uno en el anillo."
+    },
+    "labels": {
+      "leader": "LÍDER",
+      "collector": "RECOLECTOR",
+      "collectorTally": "RECOLECTOR {count}/{quorum}",
+      "peer": "Par {number}",
+      "wallet": "Billetera",
+      "walletHintKey": "firma con la clave",
+      "walletHintPhone": "en el teléfono",
+      "world": "Estado global",
+      "worldHint": "saldos que guarda cada par",
+      "worldAfter": "tras el bloque #{height}",
+      "chain": "Cadena",
+      "chainHint": "bloques definitivos",
+      "apply": "aplicar",
+      "block": "Bloque #{height}",
+      "nextBlock": "siguiente bloque",
+      "blockBuilt": "{count} Tx · creado por el par {peer}",
+      "chainTransactions": "{count} Tx"
+    },
+    "controls": {
+      "pause": "Pausar",
+      "play": "Reproducir",
+      "next": "Paso siguiente",
+      "speed": "Velocidad {factor}×"
+    },
+    "legend": {
+      "leader": "propone el bloque",
+      "collector": "recoge votos y crea certificados",
+      "transaction": "pago en la cola de un par",
+      "prepare": "voto de preparación",
+      "commit": "voto de confirmación",
+      "certificate": "certificado",
+      "standby": "el conjunto B comprueba el bloque y también puede votar si los votos tardan en llegar"
+    },
+    "note": "En este ejemplo simplificado hay un pago en la cadena global, siete validadores y ningún carril adicional. Todo sale bien al primer intento. La animación va a cámara lenta. Una red real es mucho más rápida.",
+    "summary": "Tras el bloque #{height}, el estado global muestra estos saldos: {balances}."
+  },
   "navigation": {
     "menu": "Menú",
     "groups": {
