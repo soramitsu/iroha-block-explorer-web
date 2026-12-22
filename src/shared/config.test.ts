@@ -31,6 +31,18 @@ describe('navigation config', () => {
     );
   });
 
+  it('includes the block-round explainer in the network group', () => {
+    expect(menu).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          i18nKey: 'blockRound.nav',
+          to: '/how-blocks-are-made',
+          names: ['block-round'],
+        }),
+      ])
+    );
+  });
+
   it('includes VPN menu entry', () => {
     expect(menu).toEqual(
       expect.arrayContaining([

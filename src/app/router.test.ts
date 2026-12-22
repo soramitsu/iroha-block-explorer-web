@@ -35,6 +35,17 @@ describe('router', () => {
     );
   });
 
+  it('registers the block-round explainer route', () => {
+    expect(routes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: '/how-blocks-are-made',
+          name: 'block-round',
+        }),
+      ])
+    );
+  });
+
   it('registers the soracloud route', () => {
     expect(routes).toEqual(
       expect.arrayContaining([

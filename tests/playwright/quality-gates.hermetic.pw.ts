@@ -188,7 +188,7 @@ test.describe('hermetic Explorer quality gates', () => {
       const search = page.getByRole('searchbox', { name: 'Search blockchain' });
       const menu = page.locator('.home-page__menu');
       await expect(search).toBeVisible();
-      await expect(menu.getByRole('link')).toHaveCount(21);
+      await expect(menu.getByRole('link')).toHaveCount(22);
       await page.evaluate(async () => {
         await document.fonts.ready;
       });

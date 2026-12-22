@@ -23,11 +23,11 @@ async function factory(layout: 'sidebar' | 'inline' = 'sidebar') {
 
 describe('Always-visible navigation', () => {
   it.each(['sidebar', 'inline'] as const)('shows every destination without disclosures in %s layout', async (layout) => {
-    expect(menu).toHaveLength(21);
-    expect(new Set(menu.map((item) => item.to)).size).toBe(21);
+    expect(menu).toHaveLength(22);
+    expect(new Set(menu.map((item) => item.to)).size).toBe(menu.length);
     expect(navigationGroups.map((group) => group.id)).toEqual(['explore', 'analysis', 'network', 'develop']);
     const { wrapper } = await factory(layout);
-    expect(wrapper.findAll('a')).toHaveLength(21);
+    expect(wrapper.findAll('a')).toHaveLength(menu.length);
     expect(wrapper.findAll('a').every((link) => link.isVisible())).toBe(true);
     expect(wrapper.find('button, details, [aria-expanded]').exists()).toBe(false);
     expect(wrapper.get('[aria-current=page]').attributes('href')).toBe('/');
@@ -51,7 +51,7 @@ describe('Always-visible navigation', () => {
     await flushPromises();
     for (const link of wrapper.findAll('a')) {
       const url = new URL(link.attributes('href')!, 'https://explorer.example');
-      if (['/dataspaces', '/parameters', '/soracles', '/vpn', '/studio'].includes(url.pathname)) {
+      if (['/how-blocks-are-made', '/dataspaces', '/parameters', '/soracles', '/vpn', '/studio'].includes(url.pathname)) {
         expect(url.search).toBe('');
       } else {
         expect(url.searchParams.get('torii')).toBe('https://scope.example');

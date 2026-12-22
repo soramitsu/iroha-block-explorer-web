@@ -2,7 +2,17 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { i18n } from '@/shared/lib/localization';
-import { useApplicationLanguage } from './useApplicationLanguage';
+import { isRtlLocale, useApplicationLanguage } from './useApplicationLanguage';
+
+describe('isRtlLocale', () => {
+  it('recognizes the right-to-left catalogs', () => {
+    for (const locale of ['ar', 'he', 'ur', 'dv']) expect(isRtlLocale(locale)).toBe(true);
+  });
+
+  it('treats every other locale, including unknown values, as left to right', () => {
+    for (const locale of ['en', 'de', 'jp', 'zh-TW', '', 'AR']) expect(isRtlLocale(locale)).toBe(false);
+  });
+});
 
 const TestComponent = {
   template: '<div />',

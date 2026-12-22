@@ -393,5 +393,20 @@
     "file": "src/shared/ui/composables/block-window-retention.ts",
     "value": "iroha-history-v1:${kind}:${encodeURIComponent(networkId)}:${encodeURIComponent(toriiUrl)}",
     "reason": "localStorage key for the anonymous dashboard block window, not rendered copy."
+  },
+  {
+    "file": "src/widgets/block-round/BlockRound.vue",
+    "value": "received",
+    "reason": "Internal state discriminator or protocol literal; rendered labels use locale catalogs."
+  },
+  {
+    "file": "src/widgets/block-round/BlockRound.vue",
+    "value": "idle",
+    "reason": "Internal state discriminator or protocol literal; rendered labels use locale catalogs."
+  },
+  {
+    "file": "src/widgets/block-round/BlockRound.vue",
+    "value": "active",
+    "reason": "Internal state discriminator or protocol literal; rendered labels use locale catalogs."
   }
 ]

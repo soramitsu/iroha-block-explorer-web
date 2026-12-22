@@ -2998,6 +2998,74 @@
       }
     }
   },
+  "blockRound": {
+    "nav": "Bloklar necə yaradılır",
+    "eyebrow": "Necə işləyir",
+    "title": "Iroha bloku necə yaradır",
+    "subtitle": "Ödəniş cüzdandan validatorlara göndərilir. Bir validator blok təklif edir, digəri səsləri toplayır. Bundan sonra blok qəti təsdiqlənir.",
+    "dashboardLink": "Iroha ilə yeni tanış olursunuz? Blokun necə yaradıldığına baxın",
+    "stagesLabel": "Bir blokun yaradılma mərhələləri",
+    "stages": {
+      "sign": "İmzalama",
+      "share": "Paylaşma",
+      "build": "Qurma",
+      "propose": "Təklif",
+      "execute": "İcra",
+      "prepare": "Hazırlıq",
+      "commit": "Təsdiq",
+      "apply": "Tətbiq"
+    },
+    "captions": {
+      "idle": "İcraya hazır əməliyyat yoxdur, buna görə yeni blok yaradılmır. Zəncirin hündürlüyü dəyişmir.",
+      "sign": "{from} ödəniş sorğusu verir: alan tərəf {to}, məbləğ {amount}. Cüzdan sorğunu imzalayıb {peer} nömrəli qovşağa göndərir.",
+      "gossip": "{peer} nömrəli qovşaq ödənişi yoxlayır, öz növbəsinə əlavə edir və əlaqədə olduğu qovşaqlarla paylaşır. Hər qovşağın öz növbəsi var.",
+      "build": "Bu raunda {peer} nömrəli qovşaq rəhbərlik edir. O, növbəsindən ödənişi seçib təklif etdiyi bloka daxil edir. Real şəbəkədə bir bloka çoxlu ödəniş yerləşə bilər.",
+      "propose": "Lider digər validatorlara imzalanmış təklif göndərir. Blokun məlumatları hissə-hissə çatdırılır. Validatorlar bu hissələri yoxlayıb birləşdirə bilirlər.",
+      "execute": "Hər validator eyni ilkin qalıqlardan başlayıb ödənişləri eyni ardıcıllıqla icra edir. Hamısı eyni nəticəni alır.",
+      "prepare": "{voters} validator blok və hesabladıqları nəticə üçün hazırlıq səsi verir. {peer} nömrəli qovşaq öz səsi də daxil olmaqla bu səsləri toplayır.",
+      "prepareCert": "{peer} nömrəli qovşaq bir-birinə uyğun gələn {votes} səsdən hazırlıq sertifikatı yaradır və onu qalan {others} validatorla paylaşır.",
+      "commit": "Hazırlıq sertifikatını yoxladıqdan sonra {voters} validator təsdiq səsi verir. {peer} nömrəli qovşaq bu səsləri də toplayır.",
+      "commitCert": "Bir-birinə uyğun gələn {votes} təsdiq səsi yekun sertifikatı yaradır. Blok #{height} və onun nəticəsi artıq qətidir. {peer} nömrəli qovşaq sertifikatı digərləri ilə paylaşır.",
+      "final": "Blok zəncirə əlavə olunur. Hər qovşaq saxladığı qalıqları yeniləyir və blokdakı ödənişləri öz növbəsindən çıxarır.",
+      "rotate": "Bu nümunədə növbəti bloka keçəndə lider və toplayıcı rollarının hər biri halqada bir yer irəliləyir."
+    },
+    "labels": {
+      "leader": "LİDER",
+      "collector": "TOPLAYICI",
+      "collectorTally": "TOPLAYICI {count}/{quorum}",
+      "peer": "Qovşaq {number}",
+      "wallet": "Cüzdan",
+      "walletHintKey": "imzaladığı açar",
+      "walletHintPhone": "telefondadır",
+      "world": "Ümumi vəziyyət",
+      "worldHint": "hər qovşaqdakı qalıqlar",
+      "worldAfter": "#{height} nömrəli blokdan sonra",
+      "chain": "Zəncir",
+      "chainHint": "qətiləşmiş bloklar",
+      "apply": "tətbiq et",
+      "block": "Blok #{height}",
+      "nextBlock": "növbəti blok",
+      "blockBuilt": "{count} əməliyyat · qovşaq {peer}",
+      "chainTransactions": "{count} əməliyyat"
+    },
+    "controls": {
+      "pause": "Fasilə",
+      "play": "Oynat",
+      "next": "Növbəti addım",
+      "speed": "Sürət {factor}×"
+    },
+    "legend": {
+      "leader": "bloku təklif edir",
+      "collector": "səsləri toplayır, sertifikatları yaradır",
+      "transaction": "qovşağın növbəsindəki ödəniş",
+      "prepare": "hazırlıq səsi",
+      "commit": "təsdiq səsi",
+      "certificate": "sertifikat",
+      "standby": "B qrupu bloku yoxlayır və səslər gecikərsə, səsvermədə də iştirak edə bilər"
+    },
+    "note": "Bu sadə nümunədə qlobal zəncirdə bir ödəniş və yeddi validator var. Əlavə emal zolağı yoxdur və ilk cəhd uğurludur. Animasiya yavaşladılıb. Real şəbəkə daha sürətli işləyir.",
+    "summary": "#{height} nömrəli blokdan sonra ümumi vəziyyət belədir: {balances}."
+  },
   "navigation": {
     "menu": "Menyu",
     "groups": {

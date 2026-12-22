@@ -17,6 +17,15 @@
       />
     </template>
 
+    <RouterLink
+      class="network-dashboard__explainer"
+      :to="{ name: 'block-round' }"
+      data-test="block-round-link"
+    >
+      {{ $t('blockRound.dashboardLink') }}
+      <span aria-hidden="true">→</span>
+    </RouterLink>
+
     <p
       v-if="blocks.error.value"
       class="network-dashboard__error"
@@ -610,6 +619,19 @@ const lanes = computed(() => laneMeters(node.status.value));
 @use '@/shared/ui/styles/main' as *;
 
 .network-dashboard {
+  &__explainer {
+    @include tpg-s4;
+    justify-self: start;
+    color: theme-color('chart-accent');
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:focus-visible {
+      outline: 2px solid theme-color('chart-accent');
+      outline-offset: 2px;
+    }
+  }
+
   &__error {
     @include dash-well-surface(size(2));
     display: flex;

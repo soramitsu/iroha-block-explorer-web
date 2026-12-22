@@ -73,7 +73,7 @@ test('restored landing layout keeps centered branding, open navigation, usable c
       await expect(page.locator('.app-header--home')).toBeVisible();
       await expect(page.locator('.app-header__search, .explorer-sidebar, .explorer-mobile-navigation, .app-header__menu')).toHaveCount(0);
       const links = page.locator('.home-page__menu').getByRole('link');
-      await expect(links).toHaveCount(21);
+      await expect(links).toHaveCount(22);
       for (const link of await links.all()) {
         await expect(link).toBeVisible();
       }
@@ -99,7 +99,7 @@ test('all navigation links stay open and keyboard accessible while scoped URLs a
     await expect(page.locator('.explorer-mobile-navigation')).toBeVisible({ visible: width < 1200 });
     const navigation = page.locator(width >= 1200 ? '.explorer-sidebar .navigation-menu' : '.explorer-mobile-navigation');
     const links = navigation.getByRole('link');
-    await expect(links).toHaveCount(21);
+    await expect(links).toHaveCount(22);
     for (const link of await links.all()) {
       await expect(link).toBeVisible();
     }
@@ -166,7 +166,7 @@ test('RTL and long labels keep landing and open mobile navigation within their v
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       const navigation = page.locator(route === '/' ? '.home-page__menu' : '.explorer-mobile-navigation');
       const links = navigation.getByRole('link');
-      await expect(links).toHaveCount(21);
+      await expect(links).toHaveCount(22);
       for (const link of await links.all()) {
         await expect(link).toBeVisible();
       }

@@ -2998,6 +2998,74 @@
       }
     }
   },
+  "blockRound": {
+    "nav": "Wie Blöcke entstehen",
+    "eyebrow": "So funktioniert es",
+    "title": "Wie Iroha einen Block erstellt",
+    "subtitle": "Eine Zahlung gelangt von der Geldbörse zu den Validatoren. Ein Validator schlägt einen Block vor, ein anderer sammelt die Stimmen. Danach ist der Block endgültig.",
+    "dashboardLink": "Neu bei Iroha? So entsteht ein Block",
+    "stagesLabel": "Schritte bis zum fertigen Block",
+    "stages": {
+      "sign": "Signieren",
+      "share": "Weitergeben",
+      "build": "Erstellen",
+      "propose": "Vorschlagen",
+      "execute": "Ausführen",
+      "prepare": "Vorbereitung",
+      "commit": "Bestätigung",
+      "apply": "Anwenden"
+    },
+    "captions": {
+      "idle": "Es steht nichts zur Verarbeitung an. Deshalb entsteht kein Block. Die Höhe der Kette bleibt gleich.",
+      "sign": "{from} möchte {amount} an {to} zahlen. Die Geldbörse signiert den Auftrag und sendet ihn an Peer {peer}.",
+      "gossip": "Peer {peer} prüft die Zahlung, reiht sie in seine Warteschlange ein und gibt sie an die verbundenen Peers weiter. Jeder Peer führt seine eigene Warteschlange.",
+      "build": "Peer {peer} leitet diese Runde. Er wählt die Zahlung aus seiner Warteschlange und nimmt sie in seinen Blockvorschlag auf. Ein echter Block kann viele Zahlungen enthalten.",
+      "propose": "Der Leiter schickt den anderen Validatoren einen signierten Vorschlag. Die Blockdaten kommen in Teilen an, die sie prüfen und zusammensetzen können.",
+      "execute": "Jeder Validator führt die Zahlungen in derselben Reihenfolge aus. Alle gehen von denselben Kontoständen aus und kommen zum selben Ergebnis.",
+      "prepare": "{voters} Validatoren stimmen in der Phase „Vorbereitung“ für den Block und das von ihnen berechnete Ergebnis. Peer {peer} sammelt die Stimmen, auch seine eigene.",
+      "prepareCert": "Peer {peer} fasst {votes} übereinstimmende Stimmen zu einem Zertifikat für die Phase „Vorbereitung“ zusammen. Er sendet es an die anderen {others} Validatoren.",
+      "commit": "Die {voters} Validatoren prüfen das Zertifikat der Phase „Vorbereitung“ und stimmen dann in der Phase „Bestätigung“ ab. Auch diese Stimmen sammelt Peer {peer}.",
+      "commitCert": "{votes} übereinstimmende Stimmen aus der Phase „Bestätigung“ ergeben das endgültige Zertifikat. Damit stehen Block #{height} und sein Ergebnis fest. Peer {peer} gibt das Zertifikat weiter.",
+      "final": "Der Block wird Teil der Kette. Jeder Peer aktualisiert seine Kontostände und entfernt die Zahlungen dieses Blocks aus seiner Warteschlange.",
+      "rotate": "Beim nächsten Block rücken der Leiter und der Kollektor in diesem Beispiel jeweils einen Platz im Ring weiter."
+    },
+    "labels": {
+      "leader": "LEITER",
+      "collector": "KOLLEKTOR",
+      "collectorTally": "KOLLEKTOR {count}/{quorum}",
+      "peer": "Peer Nr. {number}",
+      "wallet": "Geldbörse",
+      "walletHintKey": "signiert mit Schlüssel",
+      "walletHintPhone": "auf dem Handy",
+      "world": "Globaler Zustand",
+      "worldHint": "Kontostände bei jedem Peer",
+      "worldAfter": "nach Block #{height}",
+      "chain": "Kette",
+      "chainHint": "endgültige Blöcke",
+      "apply": "anwenden",
+      "block": "Block #{height}",
+      "nextBlock": "nächster Block",
+      "blockBuilt": "{count} Tx · von Peer {peer} erstellt",
+      "chainTransactions": "{count} Tx"
+    },
+    "controls": {
+      "pause": "Pausieren",
+      "play": "Abspielen",
+      "next": "Nächster Schritt",
+      "speed": "Tempo {factor}×"
+    },
+    "legend": {
+      "leader": "schlägt den Block vor",
+      "collector": "sammelt Stimmen und erstellt Zertifikate",
+      "transaction": "Zahlung in der Warteschlange eines Peers",
+      "prepare": "Stimme zur Vorbereitung",
+      "commit": "Stimme zur Bestätigung",
+      "certificate": "Zertifikat",
+      "standby": "Gruppe B prüft den Block und kann mitstimmen, wenn die Stimmen nur langsam eintreffen"
+    },
+    "note": "Dieses vereinfachte Beispiel zeigt eine Zahlung auf der globalen Kette mit sieben Validatoren und ohne zusätzliche Verarbeitungsspuren. Gleich der erste Versuch gelingt. Die Animation läuft in Zeitlupe. Ein echtes Netzwerk ist viel schneller.",
+    "summary": "Nach Block #{height} zeigt der globale Zustand folgende Kontostände: {balances}."
+  },
   "navigation": {
     "menu": "Menü",
     "groups": {

@@ -2998,6 +2998,74 @@
       }
     }
   },
+  "blockRound": {
+    "nav": "Cara blok dibuat",
+    "eyebrow": "Cara kerjanya",
+    "title": "Cara Iroha membuat blok",
+    "subtitle": "Dompet mengirim permintaan pembayaran ke validator. Satu validator mengusulkan blok, lalu validator lain mengumpulkan suara. Setelah itu, blok menjadi final.",
+    "dashboardLink": "Baru mengenal Iroha? Lihat cara blok dibuat",
+    "stagesLabel": "Tahapan pembuatan satu blok",
+    "stages": {
+      "sign": "Tandatangani",
+      "share": "Bagikan",
+      "build": "Susun",
+      "propose": "Usulkan",
+      "execute": "Jalankan",
+      "prepare": "Persiapan",
+      "commit": "Komit",
+      "apply": "Terapkan"
+    },
+    "captions": {
+      "idle": "Belum ada yang siap diproses, jadi tidak ada blok baru. Tinggi rantai tetap sama.",
+      "sign": "{from} meminta agar {amount} dibayarkan kepada {to}. Dompet menandatangani permintaan itu dan mengirimkannya ke rekan {peer}.",
+      "gossip": "Rekan {peer} memeriksa pembayaran, memasukkannya ke antrean, lalu membagikannya ke rekan yang terhubung dengannya. Setiap rekan memiliki antrean sendiri.",
+      "build": "Rekan {peer} memimpin putaran ini. Ia memilih pembayaran dari antreannya dan memasukkannya ke dalam blok yang akan diusulkan. Di jaringan sebenarnya, satu blok dapat memuat banyak pembayaran.",
+      "propose": "Pemimpin mengirim usulan yang sudah ditandatangani ke validator lain. Data blok dikirim dalam beberapa bagian yang dapat mereka periksa dan satukan kembali.",
+      "execute": "Setiap validator memproses pembayaran dalam urutan yang sama dengan saldo awal yang sama. Hasilnya pun sama.",
+      "prepare": "Sebanyak {voters} validator memberikan suara Persiapan untuk blok dan hasil perhitungan mereka. Rekan {peer} mengumpulkan semua suara itu, termasuk suaranya sendiri.",
+      "prepareCert": "Rekan {peer} menggabungkan {votes} suara yang sama menjadi sertifikat Persiapan, lalu mengirimkannya ke {others} validator lainnya.",
+      "commit": "Setelah memeriksa sertifikat Persiapan, {voters} validator memberikan suara Komit. Rekan {peer} juga mengumpulkan suara ini.",
+      "commitCert": "Sebanyak {votes} suara Komit yang sama membentuk sertifikat akhir. Blok #{height} dan hasilnya kini final. Rekan {peer} membagikan sertifikat itu.",
+      "final": "Blok masuk ke rantai. Setiap rekan memperbarui saldo dan menghapus pembayaran yang sudah masuk ke blok dari antreannya.",
+      "rotate": "Untuk blok berikutnya dalam contoh ini, peran pemimpin dan pengumpul suara masing-masing bergeser satu posisi di lingkaran."
+    },
+    "labels": {
+      "leader": "PEMIMPIN",
+      "collector": "PENGUMPUL",
+      "collectorTally": "PENGUMPUL {count}/{quorum}",
+      "peer": "Rekan {number}",
+      "wallet": "Dompet",
+      "walletHintKey": "kunci tanda tangan",
+      "walletHintPhone": "di ponsel",
+      "world": "Keadaan global",
+      "worldHint": "saldo di tiap rekan",
+      "worldAfter": "setelah blok #{height}",
+      "chain": "Rantai",
+      "chainHint": "blok yang sudah final",
+      "apply": "terapkan",
+      "block": "Blok #{height}",
+      "nextBlock": "blok berikutnya",
+      "blockBuilt": "{count} transaksi · rekan {peer}",
+      "chainTransactions": "{count} transaksi"
+    },
+    "controls": {
+      "pause": "Jeda",
+      "play": "Putar",
+      "next": "Langkah berikutnya",
+      "speed": "Kecepatan {factor}×"
+    },
+    "legend": {
+      "leader": "mengusulkan blok",
+      "collector": "mengumpulkan suara dan membuat sertifikat",
+      "transaction": "pembayaran dalam antrean rekan",
+      "prepare": "suara Persiapan",
+      "commit": "suara Komit",
+      "certificate": "sertifikat",
+      "standby": "kelompok B memeriksa blok dan juga dapat memberikan suara jika suara lain lambat terkumpul"
+    },
+    "note": "Contoh sederhana ini memakai satu pembayaran di rantai global dan tujuh validator, tanpa jalur pemrosesan tambahan. Percobaan pertama berhasil. Animasi diperlambat. Jaringan sebenarnya bekerja jauh lebih cepat.",
+    "summary": "Keadaan global setelah blok #{height} menunjukkan saldo berikut: {balances}."
+  },
   "navigation": {
     "menu": "Menu",
     "groups": {

@@ -2998,6 +2998,74 @@
       "countsUnavailable": "The telemetry stream is unavailable"
     }
   },
+  "blockRound": {
+    "nav": "How blocks are made",
+    "eyebrow": "How it works",
+    "title": "How Iroha makes a block",
+    "subtitle": "A payment goes from a wallet to the validators. One validator proposes a block, one collects the votes. Then the block is final.",
+    "dashboardLink": "New to Iroha? See how a block is made",
+    "stagesLabel": "Steps of one block",
+    "stages": {
+      "sign": "Sign",
+      "share": "Share",
+      "build": "Build",
+      "propose": "Propose",
+      "execute": "Execute",
+      "prepare": "Prepare",
+      "commit": "Commit",
+      "apply": "Apply"
+    },
+    "captions": {
+      "idle": "There is no work ready, so no block is made. The chain stays at the same height.",
+      "sign": "{from} asks to pay {to} {amount}. The wallet signs the request and sends it to Peer {peer}.",
+      "gossip": "Peer {peer} checks the payment, queues it and shares it with the peers it is connected to. Each peer keeps its own queue.",
+      "build": "Peer {peer} leads this round. It selects the payment from its queue and puts it in a proposed block. A real block can hold many payments.",
+      "propose": "The leader sends the other validators a signed proposal. The block data travels in pieces they can check and put together.",
+      "execute": "Each validator runs the payments in the same order, starting from the same balances. Each one gets the same result.",
+      "prepare": "{voters} validators vote Prepare for the block and the result they calculated. Peer {peer} collects the votes, including its own.",
+      "prepareCert": "Peer {peer} combines {votes} matching votes into a Prepare certificate and sends it to the other {others} validators.",
+      "commit": "After checking the Prepare certificate, the {voters} validators vote Commit. Peer {peer} collects these votes too.",
+      "commitCert": "{votes} matching Commit votes make the final certificate. Block #{height} and its result are final. Peer {peer} shares the certificate.",
+      "final": "The block joins the chain. Each peer updates its balances and removes the block’s payments from its queue.",
+      "rotate": "For the next block in this example, the leader and the collector each move one place around the ring."
+    },
+    "labels": {
+      "leader": "LEADER",
+      "collector": "COLLECTOR",
+      "collectorTally": "COLLECTOR {count}/{quorum}",
+      "peer": "Peer {number}",
+      "wallet": "Wallet",
+      "walletHintKey": "signs with the key",
+      "walletHintPhone": "on the phone",
+      "world": "World state",
+      "worldHint": "balances every peer stores",
+      "worldAfter": "after block #{height}",
+      "chain": "Chain",
+      "chainHint": "final blocks",
+      "apply": "apply",
+      "block": "Block #{height}",
+      "nextBlock": "next block",
+      "blockBuilt": "{count} tx · built by Peer {peer}",
+      "chainTransactions": "{count} tx"
+    },
+    "controls": {
+      "pause": "Pause",
+      "play": "Play",
+      "next": "Next step",
+      "speed": "Speed {factor}×"
+    },
+    "legend": {
+      "leader": "proposes the block",
+      "collector": "collects votes, makes certificates",
+      "transaction": "payment in a peer’s queue",
+      "prepare": "Prepare vote",
+      "commit": "Commit vote",
+      "certificate": "certificate",
+      "standby": "set B: checks the block, and can also vote if votes arrive slowly"
+    },
+    "note": "Simplified: one payment on the global chain, seven validators, no extra lanes and a successful first attempt. The animation is slowed down; a real network is much faster.",
+    "summary": "World state after block #{height}: {balances}."
+  },
   "navigation": {
     "menu": "Menu",
     "groups": {

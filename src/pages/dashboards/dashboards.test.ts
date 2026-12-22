@@ -148,6 +148,16 @@ describe('Network dashboard', () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(false);
   });
 
+  it('links newcomers to the block-round explainer', async () => {
+    const { wrapper, router } = await mountPage('/dashboards/network', () => import('./NetworkDashboard.vue'));
+    const link = wrapper.get('[data-test="block-round-link"]');
+    expect(link.text()).toContain('New to Iroha? See how a block is made');
+    expect(link.attributes('href')).toBe('/how-blocks-are-made');
+    await link.trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe('block-round');
+  });
+
   it('keeps the window choice in the URL', async () => {
     const { wrapper, router } = await mountPage('/dashboards/network', () => import('./NetworkDashboard.vue'));
     const keys = wrapper.findAll('.dash-segmented__key');
